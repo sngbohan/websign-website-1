@@ -236,6 +236,13 @@ p + p { margin-top: 0.8em; }
 .scene .stage { position: relative; inset: auto; height: 46vh; min-height: 280px; }
 .scene__figure { position: absolute; left: 50%; top: 50%; width: min(70%, 620px); aspect-ratio: 608.5 / 268.5; transform: translate(-50%, -50%); }
 .scene__figure .stage__mark { width: 100%; height: 100%; color: var(--on-dark); }
+.scene__sketch { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--on-dark); fill: none; opacity: var(--sketch, 1); pointer-events: none; }
+.scene__figure > .stage__mark { visibility: hidden; }
+.sk-guides, .sk-notes path { stroke: #6f8fce; stroke-width: 1; opacity: .55; vector-effect: non-scaling-stroke; }
+.sk-line { stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.sk-line--2 { opacity: .35; }
+.sk-points { fill: var(--surface); stroke: #8fb0f0; stroke-width: 1.5; }
+.sk-notes text { fill: #8fa8d8; font: 12px ui-monospace, Menlo, monospace; letter-spacing: .08em; }
 .scene__grid {
   position: absolute; inset: -22% 0; opacity: var(--grid, 0); pointer-events: none;
   background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / 12) 100%;

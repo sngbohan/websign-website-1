@@ -175,46 +175,6 @@ function grid(segX: number, segY: number): Float32Array {
   return new Float32Array(out)
 }
 
-function Chars({ text, base }: { text: string; base: number }) {
-  return (
-    <>
-      {text.split(" ").map((word, w, all) => (
-        <React.Fragment key={w}>
-          <span style={{ display: "inline-block", whiteSpace: "nowrap" }}>
-            {word.split("").map((ch, i) => (
-              <span key={i} className="clc-ch" style={{ transitionDelay: base + (all.slice(0, w).join(" ").length + i) * 24 + "ms" }}>
-                {ch}
-              </span>
-            ))}
-          </span>
-          {w < all.length - 1 ? " " : null}
-        </React.Fragment>
-      ))}
-    </>
-  )
-}
-
-/** Der Textblock. Wird pro Folie neu eingehängt und im nächsten Frame umgeschaltet, damit die Buchstaben aufsteigen. */
-function Copy({ slide, shown }: { slide: LensSlide; shown: boolean }) {
-  const [on, setOn] = React.useState(false)
-  React.useEffect(() => {
-    if (!shown) return
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setOn(true)))
-    return () => cancelAnimationFrame(id)
-  }, [shown])
-  return (
-    <div className={"clc-copy" + (on ? " clc-in" : "")}>
-      {slide.kicker ? <span className="clc-kicker">{slide.kicker}</span> : null}
-      <h3 className="clc-title">
-        <span className="clc-line">
-          <Chars text={slide.title} base={60} />
-        </span>
-      </h3>
-      {slide.caption ? <span className="clc-cap">{slide.caption}</span> : null}
-    </div>
-  )
-}
-
 export default function CurvedLensCarousel({
   slides,
   label = "Websign",
@@ -230,7 +190,7 @@ export default function CurvedLensCarousel({
   const rootRef = React.useRef(null as HTMLDivElement | null)
   const canvasRef = React.useRef(null as HTMLCanvasElement | null)
   const [index, setIndex] = React.useState(0)
-  const [shown, setShown] = React.useState(false)
+  const [, setShown] = React.useState(false)
   const [noGL, setNoGL] = React.useState(false)
   const api = React.useRef({ go: (_d: number) => {} })
   const onChangeRef = React.useRef(onChange)
@@ -312,7 +272,7 @@ export default function CurvedLensCarousel({
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       ;[cw, ch] = cardSize(W, H)
-      gap = cw * 0.14
+      gap = cw * 0.42
       // Oberkante der mittleren Karte (uLift hebt sie an), dort sitzt der gebogene Titel
       root.style.setProperty("--clc-card-top", Math.round(H * (0.5 - (W < 640 ? 0.15 : 0.075)) - ch / 2) + "px")
       gl.viewport(0, 0, canvas.width, canvas.height)
@@ -493,7 +453,7 @@ export default function CurvedLensCarousel({
           <textPath href="#clc-arc-path" startOffset="50%" textAnchor="middle">{label}</textPath>
         </text>
       </svg>
-      <Copy key={index} slide={slide} shown={shown} />
+      <h3 className="clc-sr">{slide.title}</h3>
       <div className="clc-ctl">
         <span className="clc-count">
           {pad2(index + 1)} <i>/ {pad2(n)}</i>
