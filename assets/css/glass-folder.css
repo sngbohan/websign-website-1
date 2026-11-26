@@ -163,6 +163,11 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 .gf-front:has(.gf-hit:focus-visible) .gf-front-rim path { stroke-width: 5; }
 .gf-front:has(.gf-hit:focus-visible) .gf-front-rim { opacity: 1; }
 
+.gf-logo { position: absolute; z-index: 2; left: 50%; translate: -50% 0; width: 148px; height: auto; aspect-ratio: 608.5 / 268.5; pointer-events: none; fill: rgba(255, 255, 255, .2); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
+.gf-root[data-tone="light"] .gf-logo { fill: rgba(29, 29, 31, .13); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .8)); }
+/* immer waagerecht mittig, in der Hälfte der Scheibe ohne Beschriftung */
+.gf-root[data-place="bottom-left"] .gf-logo { top: 44px; }
+.gf-root:not([data-place="bottom-left"]) .gf-logo { bottom: 22px; }
 .gf-label { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 4px; max-width: 220px; pointer-events: none; color: var(--gf-ink); }
 .gf-root[data-place="bottom-left"] .gf-label { left: 28px; bottom: 32px; }
 .gf-root[data-place="top-left"] .gf-label { left: 28px; top: 34px; }

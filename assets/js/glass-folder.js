@@ -421,6 +421,9 @@ export function createFolder(project, opts = {}) {
   const metaEl = el('span', { class: 'gf-meta', text: meta });
   front.append(el('div', { class: 'gf-tint', 'aria-hidden': 'true' }), el('div', { class: 'gf-spec', 'aria-hidden': 'true' }), frontRim, hit, el('div', { class: 'gf-label' }, title, metaEl));
 
+  // Mattes Websign-Zeichen auf dem freien Platz der Scheibe (Lage je nach Beschriftung, siehe CSS)
+  front.append(svg('svg', { class: 'gf-logo', viewBox: '0 0 608.5 268.5', 'aria-hidden': 'true' }, svg('use', { href: '#ws-mark' })));
+
   // Dateien: im Tab-Ablauf nach dem Glas, auf dem Bildschirm dahinter. Die erste Datei liegt vorn.
   // Ein Klick auf eine Datei öffnet sie groß in der Dateiansicht.
   const list = el('div', { class: 'gf-files', role: 'list', 'aria-label': `Dateien zu ${label}` });
