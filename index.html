@@ -142,6 +142,31 @@
       </div>
     </section>
 
+    <!-- 1b · Was diese Seite kann: Linsen-Karussell (React-Insel aus src/curved-carousel.tsx, lädt über main.js, sobald der
+         Abschnitt näher kommt). Die Folien stehen als JSON im Skript-Block; ohne JavaScript bleibt die Liste darunter sichtbar.
+         Bilder: Ausschnitte dieser Seite, 720 × 900 px (assets/media/karussell/). -->
+    <section class="lens-section" data-theme="dark" data-section="karussell" aria-labelledby="karussell-title">
+      <h2 class="sr-only" id="karussell-title">Was diese Seite kann.</h2>
+      <div class="lens" data-lens-carousel data-label="Was diese Seite kann" data-hint="Zum Blättern ziehen" data-height="100svh">
+        <script type="application/json">
+          [
+            { "kicker": "Echtzeit-3D", "title": "Zum Anfassen", "caption": "Das Logo als Modell, das dein Browser live berechnet. Kein Video.", "image": "assets/media/karussell/3d-logo.webp", "alt": "3D-Ansicht des Websign-Logos in Chrom mit Materialauswahl" },
+            { "kicker": "Glas-Logo", "title": "Erster Eindruck", "caption": "Ein Logo unter Glas, das beim Scrollen nach oben rückt.", "image": "assets/media/karussell/glas-logo.webp", "alt": "Websign-Logo unter Glas über dem Schriftzug WEBSIGN" },
+            { "kicker": "Scroll-Szene", "title": "Leistungen in Bewegung", "caption": "Beim Scrollen wechseln Text und Bühne Schritt für Schritt.", "image": "assets/media/karussell/scroll-szene.webp", "alt": "Scroll-Szene mit großem WS-Zeichen und dem Text „Erst die Marke.“" },
+            { "kicker": "Projektordner", "title": "Zum Aufklappen", "caption": "Arbeiten liegen in Glasordnern. Ein Klick öffnet sie.", "image": "assets/media/karussell/projektordner.webp", "alt": "Projekte als gläserne Ordner" },
+            { "kicker": "Konfigurator", "title": "Fünf Schritte zur Anfrage", "caption": "Mit jeder Auswahl wächst der Bauplan deiner Website.", "image": "assets/media/karussell/konfigurator.webp", "alt": "Konfigurator mit Auswahlkarten für die Projektart" }
+          ]
+        </script>
+        <ul class="lens__fallback">
+          <li><img src="assets/media/karussell/3d-logo.webp" alt="3D-Ansicht des Websign-Logos in Chrom mit Materialauswahl" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Zum Anfassen</h3><p>Das Logo als Modell, das dein Browser live berechnet. Kein Video.</p></li>
+          <li><img src="assets/media/karussell/glas-logo.webp" alt="Websign-Logo unter Glas über dem Schriftzug WEBSIGN" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Erster Eindruck</h3><p>Ein Logo unter Glas, das beim Scrollen nach oben rückt.</p></li>
+          <li><img src="assets/media/karussell/scroll-szene.webp" alt="Scroll-Szene mit großem WS-Zeichen und dem Text „Erst die Marke.“" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Leistungen in Bewegung</h3><p>Beim Scrollen wechseln Text und Bühne Schritt für Schritt.</p></li>
+          <li><img src="assets/media/karussell/projektordner.webp" alt="Projekte als gläserne Ordner" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Zum Aufklappen</h3><p>Arbeiten liegen in Glasordnern. Ein Klick öffnet sie.</p></li>
+          <li><img src="assets/media/karussell/konfigurator.webp" alt="Konfigurator mit Auswahlkarten für die Projektart" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Fünf Schritte zur Anfrage</h3><p>Mit jeder Auswahl wächst der Bauplan deiner Website.</p></li>
+        </ul>
+      </div>
+    </section>
+
     <!-- 2 · Anspruch -->
     <section class="section" data-theme="dark" data-section="anspruch" data-reveal>
       <div class="band lockup">
@@ -304,31 +329,6 @@
             </div>
           </dl>
         </div>
-      </div>
-    </section>
-
-    <!-- 7b · Was diese Seite kann: Linsen-Karussell (React-Insel aus src/curved-carousel.tsx, lädt über main.js, sobald der
-         Abschnitt näher kommt). Die Folien stehen als JSON im Skript-Block; ohne JavaScript bleibt die Liste darunter sichtbar.
-         Bilder: Ausschnitte dieser Seite, 720 × 900 px (assets/media/karussell/). -->
-    <section class="lens-section" data-theme="dark" data-section="karussell" aria-labelledby="karussell-title">
-      <h2 class="sr-only" id="karussell-title">Was diese Seite kann.</h2>
-      <div class="lens" data-lens-carousel data-label="Was diese Seite kann" data-hint="Zum Blättern ziehen" data-height="100svh">
-        <script type="application/json">
-          [
-            { "kicker": "Echtzeit-3D", "title": "Zum Anfassen", "caption": "Das Logo als Modell, das dein Browser live berechnet. Kein Video.", "image": "assets/media/karussell/3d-logo.webp", "alt": "3D-Ansicht des Websign-Logos in Chrom mit Materialauswahl" },
-            { "kicker": "Glas-Logo", "title": "Erster Eindruck", "caption": "Ein Logo unter Glas, das beim Scrollen nach oben rückt.", "image": "assets/media/karussell/glas-logo.webp", "alt": "Websign-Logo unter Glas über dem Schriftzug WEBSIGN" },
-            { "kicker": "Scroll-Szene", "title": "Leistungen in Bewegung", "caption": "Beim Scrollen wechseln Text und Bühne Schritt für Schritt.", "image": "assets/media/karussell/scroll-szene.webp", "alt": "Scroll-Szene mit großem WS-Zeichen und dem Text „Erst die Marke.“" },
-            { "kicker": "Projektordner", "title": "Zum Aufklappen", "caption": "Arbeiten liegen in Glasordnern. Ein Klick öffnet sie.", "image": "assets/media/karussell/projektordner.webp", "alt": "Projekte als gläserne Ordner" },
-            { "kicker": "Konfigurator", "title": "Fünf Schritte zur Anfrage", "caption": "Mit jeder Auswahl wächst der Bauplan deiner Website.", "image": "assets/media/karussell/konfigurator.webp", "alt": "Konfigurator mit Auswahlkarten für die Projektart" }
-          ]
-        </script>
-        <ul class="lens__fallback">
-          <li><img src="assets/media/karussell/3d-logo.webp" alt="3D-Ansicht des Websign-Logos in Chrom mit Materialauswahl" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Zum Anfassen</h3><p>Das Logo als Modell, das dein Browser live berechnet. Kein Video.</p></li>
-          <li><img src="assets/media/karussell/glas-logo.webp" alt="Websign-Logo unter Glas über dem Schriftzug WEBSIGN" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Erster Eindruck</h3><p>Ein Logo unter Glas, das beim Scrollen nach oben rückt.</p></li>
-          <li><img src="assets/media/karussell/scroll-szene.webp" alt="Scroll-Szene mit großem WS-Zeichen und dem Text „Erst die Marke.“" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Leistungen in Bewegung</h3><p>Beim Scrollen wechseln Text und Bühne Schritt für Schritt.</p></li>
-          <li><img src="assets/media/karussell/projektordner.webp" alt="Projekte als gläserne Ordner" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Zum Aufklappen</h3><p>Arbeiten liegen in Glasordnern. Ein Klick öffnet sie.</p></li>
-          <li><img src="assets/media/karussell/konfigurator.webp" alt="Konfigurator mit Auswahlkarten für die Projektart" width="720" height="900" loading="lazy" decoding="async"><h3 class="t-card">Fünf Schritte zur Anfrage</h3><p>Mit jeder Auswahl wächst der Bauplan deiner Website.</p></li>
-        </ul>
       </div>
     </section>
 
