@@ -172,15 +172,15 @@ export function initConfigurator(config, track = () => {}) {
     ];
   }
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
+  // Prüft Auswahl und Kontaktfelder, zeigt Fehler an und liefert bei Erfolg Stand und Daten, sonst null
+  function check() {
     const s = update();
     const open = ORDER.find((k) => k !== 'contact' && !s.done[k]);
     if (open) {
       setStatus('Bitte triff zuerst in jedem Schritt eine Auswahl.', 'error');
       const first = steps[open].querySelector('input');
       if (first) first.focus();
-      return;
+      return null;
     }
     const name = form.elements.name, email = form.elements.email, consent = form.elements.consent, message = form.elements.message;
     const badName = !name.value.trim();
@@ -192,9 +192,20 @@ export function initConfigurator(config, track = () => {}) {
     if (badName || badEmail || badConsent) {
       setStatus('Bitte prüfe die markierten Felder.', 'error');
       (badName ? name : badEmail ? email : consent).focus();
-      return;
+      return null;
     }
-    const data = { name: name.value.trim(), email: email.value.trim(), message: message.value.trim() };
+    return { s, data: { name: name.value.trim(), email: email.value.trim(), message: message.value.trim() } };
+  }
+
+  // Der animierte Bestell-Button (React-Insel src/order-button.tsx) fragt vor seiner Animation an:
+  // ungültige Eingaben brechen sie ab, ein Fehlschlag beim Senden setzt ihn über „ws:order-failed“ zurück.
+  form.addEventListener('ws:order-check', (e) => { if (!check()) e.preventDefault(); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const checked = check();
+    if (!checked) return;
+    const { s, data } = checked;
     const lines = summaryLines(s, data);
 
     // Weg 1: Formular-Endpunkt (JSON per POST)
@@ -224,6 +235,7 @@ export function initConfigurator(config, track = () => {}) {
         const alt = config.contact.email ? ` oder schreib uns direkt an ${config.contact.email}` : '';
         setStatus(`Das hat nicht geklappt. Bitte versuch es noch einmal${alt}.`, 'error');
         track('config-error', { via: 'endpoint' });
+        form.dispatchEvent(new CustomEvent('ws:order-failed'));
       } finally {
         clearTimeout(timer);
         submitBtn.classList.remove('is-loading'); submitBtn.disabled = false; submitBtn.removeAttribute('aria-busy');
@@ -245,6 +257,12 @@ export function initConfigurator(config, track = () => {}) {
 
   update();
   syncUndo();
+
+  // Animierter Bestell-Button (React-Insel src/order-button.tsx): ersetzt den schlichten „Projekt anfragen“-Knopf.
+  // Fällt der Import aus, bleibt der Knopf aus index.html bestehen.
+  if (document.querySelector('[data-order-button]')) {
+    import('./order-button.js').then((m) => m.mountOrderButton(form)).catch((err) => console.error('[Websign Bestell-Button]', err));
+  }
 
   // Leuchtende Auswahlkarten (React-Insel aus src/glow-cards.tsx): nur mit Maus, lädt nach, ohne den Konfigurator aufzuhalten
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
