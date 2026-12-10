@@ -108,6 +108,7 @@ function initHeroScroll() {
     ticking = false;
     const p = clamp(-hero.getBoundingClientRect().top / run, 0, 1);
     hero.style.setProperty('--hp-move', ease(0, 0.5, p).toFixed(4));
+    hero.style.setProperty('--wm', ease(0.05, 0.6, p).toFixed(4));   // Halbton-Schriftzug fährt von unten ins Bild
     const t = clamp((p - 0.3) / 0.62, 0, 1);
     claim.style.setProperty('--t', t.toFixed(4));   // erst wenn das Logo Platz gemacht hat
     if (t > 0.97 !== claim.classList.contains('is-shown')) claim.classList.toggle('is-shown', t > 0.97);   // Lichtstreifen (site.css)

@@ -224,6 +224,13 @@ p + p { margin-top: 0.8em; }
    so ein, dass die Buchstaben die Fläche füllen. */
 .hero__wordmark { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; }
 .hero__wordmark .hwf-root { height: 100%; }
+/* Beim Scrollen (--wm, main.js) fährt der Schriftzug von unten ins Bild; das Glas-Logo bleibt in der Mitte stehen.
+   Ohne JavaScript oder bei reduzierter Bewegung steht er sofort da. */
+.hero--scroll .hero__wordmark { transform: translateY(calc((1 - var(--wm, 0)) * 100%)); opacity: var(--wm, 0); }
+.hero--scroll [data-glass-hero], .hero--scroll .hero__glass { transform: none; }
+/* Die Glas-Fläche (WebGL) malt den ganzen Hero deckend in Nachtblau. "lighten" lässt die helleren Punkte des Schriftzugs
+   dahinter durchscheinen; das hellere Glas-Logo bleibt davor. */
+.hero__wordmark ~ .stage canvas { mix-blend-mode: lighten; }
 /* Glas-Logo genau in der Bildschirmmitte, der Button rückt direkt darunter (Platz der Kachel = --glass-box hoch) */
 .hero { --glass-box: clamp(170px, 26vh, 260px); }
 .hero .hero__glass { position: absolute; left: 0; right: 0; top: 50%; height: var(--glass-box); margin-top: calc(var(--glass-box) / -2); min-height: 0; padding: 0; }
