@@ -222,8 +222,14 @@ p + p { margin-top: 0.8em; }
 /* Halbton-Schriftzug im Hero (src/halftone-footer.tsx, mountHalftoneHero): riesig und hoch hinter dem Glas-Logo.
    Er ist das erste Kind von .hero__pin und liegt damit unter Glas, Claim und Button. Die Insel stellt die Streckung
    so ein, dass die Buchstaben die Fläche füllen. */
-.hero__wordmark { position: absolute; left: 0; right: 0; top: var(--nav-height); bottom: 0; z-index: 0; pointer-events: none; }
+.hero__wordmark { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; }
 .hero__wordmark .hwf-root { height: 100%; }
+/* Glas-Logo genau in der Bildschirmmitte, der Button rückt direkt darunter (Platz der Kachel = --glass-box hoch) */
+.hero { --glass-box: clamp(170px, 26vh, 260px); }
+.hero .hero__glass { position: absolute; left: 0; right: 0; top: 50%; height: var(--glass-box); margin-top: calc(var(--glass-box) / -2); min-height: 0; padding: 0; }
+.hero .hero__content { position: absolute; left: 0; right: 0; margin-inline: auto; top: calc(50% + var(--glass-box) / 2 + 4px); }
+.hero .hero__cta { margin-top: 0; }
+.hero .hero__meta { text-shadow: 0 0 14px #05070c, 0 0 4px #05070c; }
 .hero__wordmark .hwf-top, .hero__wordmark .hwf-rule { display: none; }
 .hero__meta { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 24px; color: var(--text-secondary); font-size: var(--body-s-size); line-height: var(--body-s-line); letter-spacing: var(--body-s-track); }
 .hero__meta .link { font-size: var(--body-size); }
