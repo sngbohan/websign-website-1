@@ -219,6 +219,28 @@ p + p { margin-top: 0.8em; }
 .hero--scroll .hero__claim > :nth-child(2) { --d: 0.16; }
 .hero__content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
 .hero__cta { margin-top: 32px; }
+/* Halbton-Schriftzug im Hero (src/halftone-footer.tsx, mountHalftoneHero): riesig und hoch hinter dem Glas-Logo.
+   Er ist das erste Kind von .hero__pin und liegt damit unter Glas, Claim und Button. Die Insel stellt die Streckung
+   so ein, dass die Buchstaben die Fläche füllen. */
+.hero__wordmark { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; }
+.hero__wordmark .hwf-root { height: 100%; }
+/* Beim Scrollen (--wm, main.js) fährt der Schriftzug von unten ins Bild; das Glas-Logo bleibt in der Mitte stehen.
+   Ohne JavaScript oder bei reduzierter Bewegung steht er sofort da. */
+.hero--scroll .hero__wordmark { transform: translateY(calc((1 - var(--wm, 0)) * 100%)) scaleY(calc(0.9 + 0.1 * var(--wm, 0))); transform-origin: 50% 100%; opacity: clamp(0, var(--wm, 0) * 1.6, 1); filter: blur(calc((1 - var(--wm, 0)) * 6px)); }
+.hero--scroll [data-glass-hero], .hero--scroll .hero__glass { transform: none; }
+/* Die Glas-Fläche (WebGL) malt den ganzen Hero deckend in Nachtblau. "lighten" lässt die helleren Punkte des Schriftzugs
+   dahinter durchscheinen; das hellere Glas-Logo bleibt davor. */
+.hero__wordmark ~ .stage canvas { mix-blend-mode: lighten; }
+/* Glas-Logo genau in der Bildschirmmitte, der Button rückt direkt darunter (Platz der Kachel = --glass-box hoch) */
+.hero { --glass-box: clamp(200px, 32vh, 320px); }
+.hero .hero__glass { position: absolute; left: 0; right: 0; top: 50%; height: var(--glass-box); margin-top: calc(var(--glass-box) / -2); min-height: 0; padding: 0; }
+.hero .hero__content { position: absolute; left: 0; right: 0; margin-inline: auto; top: calc(50% + var(--glass-box) / 2 + 12px); }
+.hero .hero__cta { margin-top: 0; }
+/* Button und Zeile darunter erscheinen mit dem Schriftzug beim Scrollen (--wm, main.js); am Anfang steht nur das Glas-Logo */
+.hero--scroll .hero__content { opacity: var(--bt, 0); transform: translateY(calc((1 - var(--bt, 0)) * 90px)) scale(calc(0.92 + 0.08 * var(--bt, 0))); filter: blur(calc((1 - var(--bt, 0)) * 10px)); pointer-events: none; }
+.hero--scroll .hero__content a { pointer-events: auto; }
+.hero .hero__meta { text-shadow: 0 0 14px #05070c, 0 0 4px #05070c; }
+.hero__wordmark .hwf-top, .hero__wordmark .hwf-rule { display: none; }
 .hero__meta { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 24px; color: var(--text-secondary); font-size: var(--body-s-size); line-height: var(--body-s-line); letter-spacing: var(--body-s-track); }
 .hero__meta .link { font-size: var(--body-size); }
 .price-pill {

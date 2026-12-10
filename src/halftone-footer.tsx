@@ -47,3 +47,64 @@ export async function mountHalftoneFooter(scope: ParentNode = document): Promise
     );
   });
 }
+
+// Variante für den Hero: Großbuchstaben in Anton, vom Boden bis zur Oberkante, HINTER dem Glas-Logo (wie ein Plakat-Titel).
+// Markup in index.html, als erstes Kind von .hero__pin: <div class="hero__wordmark" data-halftone-hero aria-hidden="true"></div>
+// Gedämpftes Blau statt Eisblau, damit Glas-Logo, Button und Text davor lesbar bleiben; unter der Maus leuchten die Punkte auf.
+const HERO_PALETTE = { background: '#05070c', ink: '#233a68', warm: '#8fb0ee' };
+const HERO_FONT = '"Anton", "Impact", "Arial Narrow", sans-serif';
+const HERO_WORD = 'WEBSIGN';
+
+// Verhältnis Buchstabenhöhe zu Breite bei Streckung 1 (die Komponente passt das Wort auf 1,02 × Breite ein)
+function glyphRatio(): number {
+  const c = document.createElement('canvas').getContext('2d');
+  if (!c) return 0.3;
+  c.font = `400 100px ${HERO_FONT}`;
+  const m = c.measureText(HERO_WORD);
+  return (m.actualBoundingBoxAscent || 73) / Math.max(1, m.width) / 1.02;
+}
+
+export async function mountHalftoneHero(scope: ParentNode = document): Promise<void> {
+  const els = [...scope.querySelectorAll<HTMLElement>('[data-halftone-hero]')].filter((el) => !el.dataset.hfMounted);
+  if (!els.length) return;
+  try { await document.fonts.load('400 100px Anton', HERO_WORD); } catch { /* Ersatzschrift genügt */ }
+  const ratio = glyphRatio();
+  els.forEach((el) => {
+    el.dataset.hfMounted = '';
+    const root = createRoot(el);
+    // Streckung so, dass die Buchstaben die ganze Höhe füllen (unten bündig, oben bis zum Rand)
+    const draw = () => {
+      const { width, height } = el.getBoundingClientRect();
+      const stretch = Math.max(1, (height * 0.97) / (Math.max(1, width) * ratio));
+      root.render(
+        <HalftoneWordmarkFooter
+          wordmark={HERO_WORD}
+          label=""
+          meta=""
+          columns={[]}
+          backToTop={false}
+          palette={HERO_PALETTE}
+          fontFamily={HERO_FONT}
+          fontWeight={400}
+          stretch={Math.round(stretch * 100) / 100}
+          crop={0}
+          height="100%"
+        />,
+      );
+    };
+    draw();
+    let timer = 0;
+    new ResizeObserver(() => { window.clearTimeout(timer); timer = window.setTimeout(draw, 150); }).observe(el);
+
+    // Glas, Claim und Button liegen über dem Schriftzug und fangen die Maus ab: Die Bewegung wird an ihn weitergereicht.
+    const hero = el.closest<HTMLElement>('.hero') || el;
+    const target = () => el.querySelector<HTMLElement>('.hwf-root');
+    const relay = (type: string) => (e: PointerEvent) => {
+      if (type === 'pointerdown' && (e.target as HTMLElement).closest('a,button')) return;
+      target()?.dispatchEvent(new PointerEvent(type, { clientX: e.clientX, clientY: e.clientY, bubbles: false }));
+    };
+    hero.addEventListener('pointermove', relay('pointermove'));
+    hero.addEventListener('pointerdown', relay('pointerdown'));
+    hero.addEventListener('pointerleave', relay('pointerleave'));
+  });
+}

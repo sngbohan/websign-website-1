@@ -121,12 +121,14 @@
          Ohne JavaScript oder bei reduzierter Bewegung steht der Claim einfach zwischen Logo und Button. -->
     <section class="hero" id="top" data-theme="dark" data-section="hero" data-hero-scroll>
       <div class="hero__pin">
+      <!-- Halbton-Schriftzug riesig hinter dem Glas-Logo (React-Insel src/halftone-footer.tsx, mountHalftoneHero) -->
+      <div class="hero__wordmark" data-halftone-hero aria-hidden="true"></div>
       <div class="stage" data-glass-hero></div>
       <!-- Platz des Glas-Logos: Lage und Größe kommen aus CSS (.hero__glass, --glass-max), glass-reveal.js folgt ihm -->
       <div class="hero__glass" data-glass-anchor>
         <svg class="stage__mark" viewBox="0 0 608.5 268.5" role="img" aria-label="Das Websign Logo: die Buchstaben W und S als eine durchgehende Form"><use href="#ws-mark"/></svg>
       </div>
-      <div class="hero__claim" data-hero-claim>
+      <div class="hero__claim sr-only" data-hero-claim>
         <h1 class="t-hero t-grad hero__brand">Websign</h1>
         <p class="t-subhead">Webdesign, Branding und 3D aus einem Studio. Für Marken, die im Kopf bleiben wollen.</p>
       </div>

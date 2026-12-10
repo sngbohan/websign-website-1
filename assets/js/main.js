@@ -103,11 +103,23 @@ function initHeroScroll() {
     claim.style.setProperty('--claim-top', `${(gTop + tile1 * GROW + gap).toFixed(1)}px`);
     run = Math.max(1, hero.offsetHeight - pin.offsetHeight);
   };
+  // Schriftzug und Button gleiten dem Scrollen gedämpft hinterher (wie Wasser), statt es 1:1 mitzumachen
+  let tw = 0, tb = 0, cw = 0, cb = 0, gliding = false;
+  const glide = () => {
+    cw += (tw - cw) * 0.075; cb += (tb - cb) * 0.06;
+    if (Math.abs(tw - cw) < 0.0005) cw = tw;
+    if (Math.abs(tb - cb) < 0.0005) cb = tb;
+    hero.style.setProperty('--wm', (1 - Math.pow(1 - cw, 3)).toFixed(4));   // sanft auslaufend
+    hero.style.setProperty('--bt', (1 - Math.pow(1 - cb, 3)).toFixed(4));
+    if (cw !== tw || cb !== tb) requestAnimationFrame(glide); else gliding = false;
+  };
   let ticking = false;
   const update = () => {
     ticking = false;
     const p = clamp(-hero.getBoundingClientRect().top / run, 0, 1);
     hero.style.setProperty('--hp-move', ease(0, 0.5, p).toFixed(4));
+    tw = ease(0.0, 0.75, p); tb = ease(0.3, 0.85, p);   // Ziele; die Werte laufen ihnen gedämpft nach (glide)
+    if (!gliding) { gliding = true; requestAnimationFrame(glide); }
     const t = clamp((p - 0.3) / 0.62, 0, 1);
     claim.style.setProperty('--t', t.toFixed(4));   // erst wenn das Logo Platz gemacht hat
     if (t > 0.97 !== claim.classList.contains('is-shown')) claim.classList.toggle('is-shown', t > 0.97);   // Lichtstreifen (site.css)
@@ -367,6 +379,7 @@ idle(() => {
   if ($('[data-folders]')) import('./glass-folder.js').then((m) => m.initFolders(config, track)).catch((err) => console.error('[Websign Projekte]', err));
   if ($('[data-lens-carousel]')) near('[data-lens-carousel]', () => import('./curved-carousel.js').then((m) => m.mountLensCarousels()).catch((err) => console.error('[Websign Karussell]', err)));
   if ($('[data-scrub-video]')) near('[data-scrub-video]', () => import('./video-scrub.js').then((m) => m.initVideoScrub(track)).catch((err) => console.error('[Websign Video-Szene]', err)));
+  if ($('[data-halftone-hero]')) import('./halftone-footer.js').then((m) => m.mountHalftoneHero()).catch((err) => console.error('[Websign Hero-Schriftzug]', err));
   if ($('[data-halftone-footer]')) near('[data-halftone-footer]', () => import('./halftone-footer.js').then((m) => m.mountHalftoneFooter()).catch((err) => console.error('[Websign Footer]', err)));
   if ($('[data-config-form]')) near('[data-config-form]', () => import('./configurator.js').then((m) => m.initConfigurator(config, track)).catch((err) => console.error('[Websign Konfigurator]', err)));
   if ($('[data-kf], [data-kf-preset]')) import('./motion.js').then((m) => m.initMotion()).catch((err) => console.error('[Websign Motion]', err));
