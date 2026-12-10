@@ -121,6 +121,8 @@
          Ohne JavaScript oder bei reduzierter Bewegung steht der Claim einfach zwischen Logo und Button. -->
     <section class="hero" id="top" data-theme="dark" data-section="hero" data-hero-scroll>
       <div class="hero__pin">
+      <!-- Halbton-Schriftzug riesig hinter dem Glas-Logo (React-Insel src/halftone-footer.tsx, mountHalftoneHero) -->
+      <div class="hero__wordmark" data-halftone-hero aria-hidden="true"></div>
       <div class="stage" data-glass-hero></div>
       <!-- Platz des Glas-Logos: Lage und Größe kommen aus CSS (.hero__glass, --glass-max), glass-reveal.js folgt ihm -->
       <div class="hero__glass" data-glass-anchor>
@@ -139,8 +141,6 @@
           <a class="link link--chevron" href="#leistungen" data-track="cta-hero-leistungen">Leistungen ansehen</a>
         </p>
       </div>
-      <!-- Halbton-Schriftzug am Boden des Bildschirms (React-Insel src/halftone-footer.tsx, mountHalftoneHero) -->
-      <div class="hero__wordmark" data-halftone-hero aria-hidden="true"></div>
       </div>
     </section>
 
