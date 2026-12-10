@@ -226,7 +226,7 @@ p + p { margin-top: 0.8em; }
 .hero__wordmark .hwf-root { height: 100%; }
 /* Beim Scrollen (--wm, main.js) fährt der Schriftzug von unten ins Bild; das Glas-Logo bleibt in der Mitte stehen.
    Ohne JavaScript oder bei reduzierter Bewegung steht er sofort da. */
-.hero--scroll .hero__wordmark { transform: translateY(calc((1 - var(--wm, 0)) * 100%)); opacity: var(--wm, 0); }
+.hero--scroll .hero__wordmark { transform: translateY(calc((1 - var(--wm, 0)) * 100%)) scaleY(calc(0.9 + 0.1 * var(--wm, 0))); transform-origin: 50% 100%; opacity: clamp(0, var(--wm, 0) * 1.6, 1); filter: blur(calc((1 - var(--wm, 0)) * 6px)); }
 .hero--scroll [data-glass-hero], .hero--scroll .hero__glass { transform: none; }
 /* Die Glas-Fläche (WebGL) malt den ganzen Hero deckend in Nachtblau. "lighten" lässt die helleren Punkte des Schriftzugs
    dahinter durchscheinen; das hellere Glas-Logo bleibt davor. */
@@ -237,7 +237,7 @@ p + p { margin-top: 0.8em; }
 .hero .hero__content { position: absolute; left: 0; right: 0; margin-inline: auto; top: calc(50% + var(--glass-box) / 2 + 12px); }
 .hero .hero__cta { margin-top: 0; }
 /* Button und Zeile darunter erscheinen mit dem Schriftzug beim Scrollen (--wm, main.js); am Anfang steht nur das Glas-Logo */
-.hero--scroll .hero__content { opacity: clamp(0, (var(--wm, 0) - 0.35) / 0.5, 1); transform: translateY(calc((1 - clamp(0, (var(--wm, 0) - 0.35) / 0.5, 1)) * 24px)); pointer-events: none; }
+.hero--scroll .hero__content { opacity: var(--bt, 0); transform: translateY(calc((1 - var(--bt, 0)) * 90px)) scale(calc(0.92 + 0.08 * var(--bt, 0))); filter: blur(calc((1 - var(--bt, 0)) * 10px)); pointer-events: none; }
 .hero--scroll .hero__content a { pointer-events: auto; }
 .hero .hero__meta { text-shadow: 0 0 14px #05070c, 0 0 4px #05070c; }
 .hero__wordmark .hwf-top, .hero__wordmark .hwf-rule { display: none; }
