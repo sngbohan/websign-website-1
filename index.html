@@ -91,7 +91,7 @@
         <li><a href="#ablauf">Ablauf</a></li>
       </ul>
       <div class="nav__end">
-        <a class="lg lg--nav" data-glass-strength="18" href="#konfigurator" data-track="cta-nav">Projekt konfigurieren</a>
+        <a class="lg lg--nav" data-glass-strength="18" href="#konfigurator" data-track="cta-nav" data-metal-button="nav">Projekt konfigurieren</a>
         <button class="nav__menu-btn" type="button" aria-label="Menü öffnen" aria-haspopup="dialog" data-menu-open>
           <svg aria-hidden="true"><use href="#i-menu"/></svg>
         </button>
@@ -132,7 +132,7 @@
       </div>
       <div class="band hero__content" data-reveal>
         <p class="hero__cta" data-reveal-item>
-          <a class="lg lg--xl" href="#konfigurator" data-track="cta-hero-konfigurator">Projekt konfigurieren</a>
+          <a class="lg lg--xl" href="#konfigurator" data-track="cta-hero-konfigurator" data-metal-button="xl">Projekt konfigurieren</a>
         </p>
         <p class="hero__meta" data-reveal-item>
           <span data-requires="pricing.types">Dein Richtpreis in fünf Schritten.</span><span data-requires-not="pricing.types">Dein Projekt in fünf Schritten.</span>
@@ -654,6 +654,27 @@
       </div>
     </div>
   </footer>
+
+  <!-- Halbton-Footer (React-Insel src/halftone-footer.tsx, lädt über main.js). Der Inhalt ist der Ersatz ohne JavaScript;
+       die Insel liest die Links daraus und ersetzt ihn durch den Schriftzug aus Punkten. -->
+  <div class="halftone-footer" data-halftone-footer>
+    <nav class="halftone-footer__fallback" aria-label="Seitenübersicht">
+      <div data-hf-col="Leistungen"><ul>
+        <li><a href="#leistungen">Branding &amp; Logo</a></li>
+        <li><a href="#leistungen">Webdesign</a></li>
+        <li><a href="#material">3D &amp; Motion</a></li>
+      </ul></div>
+      <div data-hf-col="Projekt"><ul>
+        <li><a href="#projekte">Projekte</a></li>
+        <li><a href="#ablauf">Ablauf</a></li>
+        <li><a href="#konfigurator">Konfigurator</a></li>
+      </ul></div>
+      <div data-hf-col="Rechtliches"><ul>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+      </ul></div>
+    </nav>
+  </div>
 
   <!-- Modals -->
   <dialog class="modal" id="modal-branding" data-theme="dark" aria-labelledby="modal-branding-title">

@@ -775,6 +775,19 @@ p + p { margin-top: 0.8em; }
 .footer__legal li + li { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); }
 .footer__legal a { display: inline-flex; align-items: center; min-height: 24px; }
 
+/* ---------- Halbton-Footer ---------- */
+/* Ersatz ohne JavaScript (und bis die React-Insel geladen ist): schlichte Link-Spalten auf dunklem Grund.
+   Die Insel ersetzt den Inhalt des Behälters, die Maße entsprechen dem Footer der Komponente. */
+/* Anpassungen am Footer der Komponente: kein Trennstrich über „Nach oben“, kleinerer Abstand über den Link-Spalten.
+   Der Selektor ist spezifischer als die Regeln der Komponente (.hwf-…), die erst beim Laden der Insel eingefügt werden. */
+.halftone-footer .hwf-rule { border-top: 0; margin-top: 0; padding-top: 0; }
+.halftone-footer .hwf-top { padding-top: 18px; }
+.halftone-footer { background: #05070c; color: #c6d2e5; min-height: 220px; }
+.halftone-footer__fallback { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 32px var(--gutter, 24px); font-size: var(--caption-size); letter-spacing: var(--caption-track); text-transform: uppercase; }
+.halftone-footer__fallback a { color: inherit; display: inline-flex; align-items: center; min-height: 24px; }
+.halftone-footer__fallback::before { content: none; }
+.halftone-footer__fallback [data-hf-col]::before { content: attr(data-hf-col); display: block; opacity: 0.5; }
+
 /* ---------- Rechtsseiten ---------- */
 .legal { padding-top: calc(var(--nav-height) + 80px); }
 .legal h2 { margin-top: 1.6em; }
@@ -996,3 +1009,17 @@ p + p { margin-top: 0.8em; }
   .js [data-reveal] [data-reveal-item] { opacity: 1; transform: none; }
   .js .fx .fx-c { opacity: 1; animation: none; filter: none; transform: none; }
 }
+
+/* ---------- Metall-Knöpfe (React-Insel src/metal-button.tsx) ---------- */
+/* Der Seitenknopf bleibt das Bedienelement; Icon, Text und Hintergrund treten zurück, das Metall liegt darüber. */
+.has-metal { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: transparent !important; text-shadow: none !important; opacity: 1 !important; overflow: visible; }
+.has-metal:hover { background: transparent !important; }
+.has-metal:not(.fcard__plus):not(.gallery__arrow):not(.viewer__btn--rotate) { position: relative; }
+.has-metal > svg { visibility: hidden; }
+.has-metal:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.metal-deco { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity var(--dur-ui) var(--ease-ws-ui), filter var(--dur-ui) var(--ease-ws-ui); }
+.fcard__plus.has-metal .metal-deco { position: relative; inset: auto; }
+.has-metal[disabled] .metal-deco { opacity: 0.38; }
+.scene__tab.has-metal[aria-selected="false"] .metal-deco { opacity: 0.55; }
+.has-metal[aria-pressed="true"] .metal-deco { filter: drop-shadow(0 0 6px var(--focus)); }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) { .metal-deco { display: none; } .has-metal { color: ButtonText !important; } .has-metal > svg { visibility: visible; } }
