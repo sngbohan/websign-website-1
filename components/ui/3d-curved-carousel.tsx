@@ -192,6 +192,9 @@ export default function CurvedLensCarousel({
   const [index, setIndex] = React.useState(0)
   const [, setShown] = React.useState(false)
   const [noGL, setNoGL] = React.useState(false)
+  // Websign: Verliert der Browser den WebGL-Kontext (zu viele Kontexte auf der Seite, Grafikwechsel, Ruhezustand),
+  // bleibt die Leinwand sonst für immer leer. Hier wird der Kontext zurückgefordert und alles neu aufgebaut.
+  const [ctxEpoch, setCtxEpoch] = React.useState(0)
   const api = React.useRef({ go: (_d: number) => {} })
   const onChangeRef = React.useRef(onChange)
   onChangeRef.current = onChange
@@ -206,6 +209,10 @@ export default function CurvedLensCarousel({
       setShown(true)
       return
     }
+    const onCtxLost = (e: Event) => e.preventDefault()
+    const onCtxRestored = () => setCtxEpoch((v) => v + 1)
+    canvas.addEventListener("webglcontextlost", onCtxLost)
+    canvas.addEventListener("webglcontextrestored", onCtxRestored)
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
     const prog = gl.createProgram() as WebGLProgram
     gl.attachShader(prog, shader(gl, gl.VERTEX_SHADER, VERT))
@@ -410,6 +417,8 @@ export default function CurvedLensCarousel({
 
     return () => {
       disposed = true
+      canvas.removeEventListener("webglcontextlost", onCtxLost)
+      canvas.removeEventListener("webglcontextrestored", onCtxRestored)
       cancelAnimationFrame(raf)
       ro.disconnect()
       io.disconnect()
@@ -423,7 +432,7 @@ export default function CurvedLensCarousel({
       gl.deleteBuffer(buf)
       gl.deleteProgram(prog)
     }
-  }, [n, slides, bend])
+  }, [n, slides, bend, ctxEpoch])
 
   const slide = slides[index] ?? slides[0]
   if (!slide) return null

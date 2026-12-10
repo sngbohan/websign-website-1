@@ -42,7 +42,7 @@ function setup(section, track) {
   let target = 0, current = 0, raf = 0;
   let locked = false, lockY = 0, lockedAt = 0, push = 0;
   let touchY = 0, touching = false, lastGesture = -Infinity, anchorUntil = 0, prevTop = null;
-  let seeking = false, pendingTime = null, lastSeek = -1;
+  let seeking = false, pendingTime = null, lastSeek = -1, seekGuard = 0;
   let listening = false, finished = false;
   const now = () => performance.now();
 
@@ -84,13 +84,18 @@ function setup(section, track) {
   }, true);
 
   video.addEventListener('seeked', () => {
-    seeking = false;
+    seeking = false; clearTimeout(seekGuard);
     if (pendingTime !== null) { const t = pendingTime; pendingTime = null; seekTo(t); }
   });
   function seekTo(t) {
-    if (!ready || Math.abs(t - lastSeek) < 0.004) return;
+    if (!ready) return;
+    // Während ein Sprung läuft, immer den neuesten Wunsch merken (auch wenn er dem letzten Sprung gleicht):
+    // Sonst bliebe beim schnellen Hin-und-her-Spulen ein veralteter Wunsch stehen und das Video auf dem falschen Bild.
     if (seeking) { pendingTime = t; return; }
+    if (Math.abs(t - lastSeek) < 0.004) return;
     seeking = true; lastSeek = t;
+    clearTimeout(seekGuard);
+    seekGuard = setTimeout(() => { if (seeking) { seeking = false; kick(); render(); } }, 700);   // „seeked“ blieb aus: nicht hängen bleiben
     video.currentTime = t;
   }
   const timeFor = (p) => clamp((p - INTRO) / (1 - INTRO - OUTRO), 0, 1) * Math.max(0, duration - 0.05);
@@ -163,7 +168,9 @@ function setup(section, track) {
     return push > PUSH;
   }
   function scrub(dy) {
-    target = clamp(target + dy / distance, 0, 1);
+    // Kurz nach dem Einrasten (Trackpad-Schwung beim Hochscrollen) und bei Riesen-Schritten nicht gleich durchspulen
+    if (now() - lockedAt < 140) return;
+    target = clamp(target + clamp(dy, -320, 320) / distance, 0, 1);
     kick();
   }
 

@@ -129,9 +129,9 @@
   --dur-micro: 140ms;
   --dur-ui: 280ms;
   --dur-text: 560ms;
-  --reveal-move: 560ms;
-  --reveal-fade: 720ms;
-  --reveal-stagger: 90ms;
+  --reveal-move: 260ms;
+  --reveal-fade: 320ms;
+  --reveal-stagger: 35ms;
   --reveal-distance: 24px;
   --hover-scale: 1.012;
 }

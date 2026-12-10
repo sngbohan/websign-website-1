@@ -183,8 +183,8 @@ function initTextFx() {
       const n = units.length;
       if (!n) continue;
       units.forEach((u, i) => { u.style.setProperty('--ci', i); if (style === 'gather') u.style.setProperty('--fx-o', (i - (n - 1) / 2).toFixed(1)); });
-      const spread = mode === 'w' ? (style === 'soft' ? 1100 : 700) : 1000;   // so lange braucht die ganze Zeile höchstens
-      el.style.setProperty('--fx-step', `${Math.min(mode === 'w' ? 110 : 70, spread / n).toFixed(1)}ms`);
+      const spread = mode === 'w' ? (style === 'soft' ? 400 : 280) : 400;   // so lange braucht die ganze Zeile höchstens
+      el.style.setProperty('--fx-step', `${Math.min(mode === 'w' ? 40 : 25, spread / n).toFixed(1)}ms`);
       el.style.setProperty('--fx-sstep', Math.min(0.022, 0.26 / n).toFixed(4));
       el.style.setProperty('--fx-n', n);
       el.classList.add('fx', `fx--${style}`);
@@ -198,7 +198,7 @@ function initTextFx() {
   const paint = () => grads.forEach((el) => {
     el.style.setProperty('--fx-gw', `${el.offsetWidth}px`);
     el.style.setProperty('--fx-gh', `${el.offsetHeight}px`);
-    $$('.fx-c', el).forEach((c) => { c.style.setProperty('--fx-x', `${-c.offsetLeft}px`); c.style.setProperty('--fx-y', `${-c.offsetTop}px`); });
+    $$('.fx-c', el).forEach((c) => { c.style.setProperty('--fx-x', `${-c.offsetLeft}px`); c.style.setProperty('--fx-by', `${-c.offsetTop}px`); });
   });
   paint();
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(paint); grads.forEach((el) => ro.observe(el)); }
