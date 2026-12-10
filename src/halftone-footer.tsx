@@ -47,3 +47,28 @@ export async function mountHalftoneFooter(scope: ParentNode = document): Promise
     );
   });
 }
+
+// Variante für den Hero: nur der Schriftzug aus Punkten, am Boden des Bildschirms, ohne Link-Spalten.
+// Markup in index.html: <div class="hero__wordmark" data-halftone-hero aria-hidden="true"></div>
+export async function mountHalftoneHero(scope: ParentNode = document): Promise<void> {
+  const els = [...scope.querySelectorAll<HTMLElement>('[data-halftone-hero]')].filter((el) => !el.dataset.hfMounted);
+  if (!els.length) return;
+  try { await document.fonts.load('800 100px Syne', 'websign'); } catch { /* Ersatzschrift genügt */ }
+  els.forEach((el) => {
+    el.dataset.hfMounted = '';
+    createRoot(el).render(
+      <HalftoneWordmarkFooter
+        wordmark="websign"
+        label=""
+        meta=""
+        columns={[]}
+        backToTop={false}
+        palette={PALETTE}
+        fontFamily={'"Syne", "Geist", Arial, sans-serif'}
+        stretch={1.7}
+        crop={-0.4}
+        height="100%"
+      />,
+    );
+  });
+}

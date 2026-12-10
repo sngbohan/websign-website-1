@@ -219,6 +219,13 @@ p + p { margin-top: 0.8em; }
 .hero--scroll .hero__claim > :nth-child(2) { --d: 0.16; }
 .hero__content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
 .hero__cta { margin-top: 32px; }
+/* Halbton-Schriftzug im Hero: sitzt am Boden des angepinnten Bildschirms (src/halftone-footer.tsx, mountHalftoneHero).
+   Der Inhalt (Metall-Button, Zeile darunter) rückt um die Höhe des Schriftzugs nach oben. */
+.hero { --hero-wordmark: clamp(190px, 20vw, 300px); }
+.hero .hero__pin { padding-bottom: calc(var(--hero-wordmark) + 20px); }   /* spezifischer als die Mobilregel weiter unten */
+.hero__wordmark { position: absolute; left: 0; right: 0; bottom: 0; height: var(--hero-wordmark); z-index: 0; }
+.hero__wordmark .hwf-root { height: 100%; }
+.hero__wordmark .hwf-top, .hero__wordmark .hwf-rule { display: none; }
 .hero__meta { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 24px; color: var(--text-secondary); font-size: var(--body-s-size); line-height: var(--body-s-line); letter-spacing: var(--body-s-track); }
 .hero__meta .link { font-size: var(--body-size); }
 .price-pill {

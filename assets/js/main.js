@@ -367,6 +367,7 @@ idle(() => {
   if ($('[data-folders]')) import('./glass-folder.js').then((m) => m.initFolders(config, track)).catch((err) => console.error('[Websign Projekte]', err));
   if ($('[data-lens-carousel]')) near('[data-lens-carousel]', () => import('./curved-carousel.js').then((m) => m.mountLensCarousels()).catch((err) => console.error('[Websign Karussell]', err)));
   if ($('[data-scrub-video]')) near('[data-scrub-video]', () => import('./video-scrub.js').then((m) => m.initVideoScrub(track)).catch((err) => console.error('[Websign Video-Szene]', err)));
+  if ($('[data-halftone-hero]')) import('./halftone-footer.js').then((m) => m.mountHalftoneHero()).catch((err) => console.error('[Websign Hero-Schriftzug]', err));
   if ($('[data-halftone-footer]')) near('[data-halftone-footer]', () => import('./halftone-footer.js').then((m) => m.mountHalftoneFooter()).catch((err) => console.error('[Websign Footer]', err)));
   if ($('[data-config-form]')) near('[data-config-form]', () => import('./configurator.js').then((m) => m.initConfigurator(config, track)).catch((err) => console.error('[Websign Konfigurator]', err)));
   if ($('[data-kf], [data-kf-preset]')) import('./motion.js').then((m) => m.initMotion()).catch((err) => console.error('[Websign Motion]', err));
