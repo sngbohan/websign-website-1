@@ -9,6 +9,8 @@
 //     Tailwind 3 setzt sie über --tw-*-Variablen, deren Startwerte nur @tailwind base liefert. Das bindet die Seite
 //     nicht ein (src/glow-cards.css), ohne die Startwerte wären transform und filter ungültig und wirkungslos.
 //   · Bei „weniger Bewegung“ blinzelt und schaut die Kugel nicht
+//   · grain={false}: ohne die beiden Rausch-Filter (feTurbulence mit mix-blend-overlay). Auf iPad und Handy mussten sie
+//     bei jedem Blinzeln neu gerechnet werden; Signy schaltet sie dort ab. Größe „base“ (40 px) für Touch-Launcher.
 //   · Drück-Effekt (whileTap aus motion/react) als CSS-Übergang mit derselben Kurve und Dauer: spart ~46 KB gzip,
 //     die das JS-Budget der Seite (tools/check.mjs) sonst allein für diesen Effekt verbrauchen würde (Klasse .av-press)
 import { useId } from "react";
@@ -27,7 +29,7 @@ export type AvatarColor =
   | "lime"
   | "turquoise"
   | "violet";
-export type AvatarSize = "sm" | "md" | "lg";
+export type AvatarSize = "sm" | "base" | "md" | "lg";
 export type AvatarShape = "circle" | "square" | "squircle";
 
 export interface AvatarProps {
@@ -36,6 +38,8 @@ export interface AvatarProps {
   thinking?: boolean;
   /** Zeiger und Drück-Effekt; aus, wenn die Kugel nur Schmuck ist */
   interactive?: boolean;
+  /** Körnung über der Kugel (zwei SVG-Rauschfilter); auf schwachen Geräten abschalten */
+  grain?: boolean;
   color?: AvatarColor;
   size?: AvatarSize;
   shape?: AvatarShape;
@@ -197,6 +201,12 @@ const SIZE: Record<
     eyeGap: "gap-1.5",
     eyeY: "-0.125rem",
   },
+  base: {
+    orb: "size-10",
+    eye: "w-1.5 h-2",
+    eyeGap: "gap-2",
+    eyeY: "-0.125rem",
+  },
   md: {
     orb: "size-12",
     eye: "w-1.5 h-2.5",
@@ -242,6 +252,7 @@ function Avatar({
   blinking = true,
   thinking = false,
   interactive = true,
+  grain = true,
   color = "tiefsee",
   size = "md",
   shape = "circle",
@@ -273,6 +284,8 @@ function Avatar({
           boxShadow: preset.boxShadow,
         }}
       >
+        {grain && (
+          <>
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-[0.2] mix-blend-overlay"
@@ -315,6 +328,9 @@ function Avatar({
           <rect width="100%" height="100%" filter={`url(#${grainId})`} />
         </svg>
 
+          </>
+        )}
+
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -332,7 +348,7 @@ function Avatar({
         />
 
         {/* Außen die feste Höhe der Augen, innen das Hin-und-her-Schauen: beides ist transform */}
-        <div className="relative z-10" style={{ transform: `translateY(${dims.eyeY})` }}>
+        <div className="relative z-10" style={{ transform: `translateY(${dims.eyeY})`, willChange: "transform" }}>
         <div
           className={["av-eyes flex items-center", dims.eyeGap].join(" ")}
           style={thinking ? { animation: "av-look 1.4s ease-in-out infinite" } : undefined}

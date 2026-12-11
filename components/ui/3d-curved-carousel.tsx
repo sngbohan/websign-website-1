@@ -275,7 +275,9 @@ export default function CurvedLensCarousel({
     const resize = (w: number, h: number) => {
       W = Math.max(1, w)
       H = Math.max(1, h)
-      dpr = Math.min(2, window.devicePixelRatio || 1)
+      // Touch-Geräte (iPad, Handy): höchstens 1,5-fach. Die Bühne ist so groß wie der Bildschirm und läuft von selbst;
+      // bei 2-fach wären das auf einem iPad knapp 4 Millionen Pixel pro Bild, 1,5-fach spart rund 44 %.
+      dpr = Math.min(window.matchMedia("(hover: none), (pointer: coarse)").matches ? 1.5 : 2, window.devicePixelRatio || 1)
       canvas.width = Math.round(W * dpr)
       canvas.height = Math.round(H * dpr)
       ;[cw, ch] = cardSize(W, H)

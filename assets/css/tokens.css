@@ -177,6 +177,11 @@
   :root { --glass: #f8f9fc; --control-pill: #121826; --curtain: rgba(213, 219, 230, 0.92); --glass-filter: none; }
   [data-theme="dark"] { --glass: #0d1119; --curtain: rgba(5, 7, 12, 0.92); }
 }
+/* Touch-Geräte (iPad, Handy): weniger Unschärfe hinter Navigation und Glas-Pillen. Die fixierte Navigation wird bei
+   jedem Scroll-Bild über Video und WebGL neu weichgezeichnet; die Kosten wachsen mit dem Radius. */
+@media (hover: none), (pointer: coarse) {
+  :root { --glass-filter: saturate(160%) blur(12px); }
+}
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass: #f8f9fc; --control-pill: #121826; }
   [data-theme="dark"] { --glass: #0d1119; }

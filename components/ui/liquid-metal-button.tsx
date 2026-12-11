@@ -11,6 +11,9 @@
  *    Fokus und Klick (Tastatur, aria-Zustände, Deaktivierung bleiben also erhalten). Die Komponente zeichnet dann nur
  *    das Metall und lauscht an `target` auf Hover, Drücken und Klick.
  *  - `onFailed` meldet, falls der Shader nicht starten kann (z. B. kein WebGL), damit die Seite ihren schlichten Knopf behält.
+ *  - Touch-Geräte (iPad, Handy): Das Metall läuft weiter, aber ohne Rot-Blau-Säume (sie erschienen auf Retina-Displays
+ *    als lila Linien) und ohne Hover-Tempo: Ein Tipp löst dort mouseenter ohne mouseleave aus, der Shader lief danach
+ *    dauerhaft schnell. Der kurze Schub beim Antippen bleibt, danach geht es zurück aufs Grundtempo 0,6.
  */
 import { liquidMetalFragmentShader, ShaderMount } from "@paper-design/shaders";
 import { Sparkles } from "lucide-react";
@@ -44,6 +47,10 @@ export interface LiquidMetalButtonProps {
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const touchDevice = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(hover: none), (pointer: coarse)").matches;
+/** Kein Hover-Tempo: bei „Bewegung reduzieren“ (Metall steht ohnehin) und auf Touch-Geräten (kein echtes Hover) */
+const noHoverSpeed = () => reducedMotion() || touchDevice();
 
 /**
  * Gibt einen ShaderMount frei: Animationsschleife, Beobachter, GPU-Ressourcen und den WebGL-Kontext.
@@ -140,8 +147,8 @@ export function LiquidMetalButton({
           {
             u_repetition: 4,
             u_softness: 0.5,
-            u_shiftRed: 0.3,
-            u_shiftBlue: 0.3,
+            u_shiftRed: touchDevice() ? 0 : 0.3,
+            u_shiftBlue: touchDevice() ? 0 : 0.3,
             u_distortion: 0,
             u_contour: 0,
             u_angle: 45,
@@ -169,21 +176,21 @@ export function LiquidMetalButton({
   const handleMouseEnter = () => {
     hoveredRef.current = true;
     setIsHovered(true);
-    if (!reducedMotion()) shaderMount.current?.setSpeed?.(1);
+    if (!noHoverSpeed()) shaderMount.current?.setSpeed?.(1);
   };
 
   const handleMouseLeave = () => {
     hoveredRef.current = false;
     setIsHovered(false);
     setIsPressed(false);
-    if (!reducedMotion()) shaderMount.current?.setSpeed?.(0.6);
+    if (!noHoverSpeed()) shaderMount.current?.setSpeed?.(0.6);
   };
 
   const handleClick = (e: { clientX: number; clientY: number; detail: number }) => {
     if (shaderMount.current?.setSpeed && !reducedMotion()) {
       shaderMount.current.setSpeed(2.4);
       setTimeout(() => {
-        if (hoveredRef.current) {
+        if (hoveredRef.current && !touchDevice()) {
           shaderMount.current?.setSpeed?.(1);
         } else {
           shaderMount.current?.setSpeed?.(0.6);

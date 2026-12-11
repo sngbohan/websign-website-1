@@ -9,6 +9,7 @@
   transition: transform var(--dur-ui) var(--ease-ws-ui);
 }
 .signy > * { pointer-events: auto; }
+.signy button, .signy a { -webkit-tap-highlight-color: transparent; }   /* kein grauer Tipp-Schleier auf iPad/iPhone */
 /* Mobile Bauplan-Leiste des Konfigurators ist sichtbar: Signy rutscht darüber */
 .signy--docked { transform: translateY(-112px); }
 
@@ -18,7 +19,6 @@
   background: none; cursor: pointer;
   transition: transform var(--dur-micro) var(--ease-ws-ui);
 }
-.signy__launcher:hover { transform: translateY(-2px); }
 .signy__launcher:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* ---- Sprechblase beim ersten Besuch ---- */
@@ -36,7 +36,6 @@
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 24px; height: 24px;
   border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer;
 }
-.signy__teaser-close:hover { background: var(--surface-alt); }
 
 /* ---- Fenster ---- */
 .signy__panel {
@@ -59,7 +58,6 @@
   display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%;
   background: var(--on-dark-wash); color: var(--on-dark); cursor: pointer;
 }
-.signy__close:hover { background: var(--on-dark-line); }
 .signy__close:focus-visible, .signy__send:focus-visible, .signy__chips button:focus-visible, .signy__actions a:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
@@ -85,7 +83,6 @@
   font: inherit; font-size: 13px; font-weight: var(--weight-medium); text-decoration: none; cursor: pointer;
   transition: border-color var(--dur-micro) var(--ease-ws-ui), background var(--dur-micro) var(--ease-ws-ui);
 }
-.signy__actions a:hover, .signy__chips button:hover { border-color: var(--brand-blue); background: var(--surface-alt); }
 
 .signy__typing { display: flex; gap: 4px; padding: 14px; border-radius: 16px 16px 16px 4px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-soft); }
 .signy__typing span[aria-hidden] { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-blue); animation: signy-dot 1s ease-in-out infinite; }
@@ -109,18 +106,33 @@
   background: var(--action); color: var(--on-action); cursor: pointer;
   transition: background var(--dur-micro) var(--ease-ws-ui), opacity var(--dur-micro) var(--ease-ws-ui);
 }
-.signy__send:hover { background: var(--action-hover); }
 .signy__send:disabled { opacity: 0.35; cursor: default; }
+
+/* Hover nur mit echter Maus: Auf Touch-Geräten bliebe der Zustand nach dem Tippen hängen (blaue Ränder an Chips) */
+@media (hover: hover) {
+  .signy__launcher:hover { transform: translateY(-2px); }
+  .signy__teaser-close:hover { background: var(--surface-alt); }
+  .signy__close:hover { background: var(--on-dark-line); }
+  .signy__actions a:hover, .signy__chips button:hover { border-color: var(--brand-blue); background: var(--surface-alt); }
+  .signy__send:hover { background: var(--action-hover); }
+}
 
 .signy__note { margin: 0; padding: 8px 16px 12px; font-size: 11px; line-height: 1.4; color: var(--text-tertiary); text-align: center; }
 .signy__note a { color: inherit; }
 
-/* ---- Handy: Fenster als Blatt über die ganze Breite ---- */
+/* ---- iPad und Handy (.signy--touch, gesetzt von src/signy.tsx: hover: none, pointer: coarse oder bis 1024 px) ----
+   Kleinere Kugel und ein kompaktes Fenster, das nur einen Teil des Bildschirms belegt. */
+.signy--touch { right: max(14px, env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); gap: 10px; }
+.signy--touch .signy__launcher { width: 48px; height: 48px; }
+.signy--touch .signy__panel { width: min(340px, calc(100vw - 28px)); height: min(460px, calc(100dvh - 110px)); }
+.signy--touch .signy__head { padding: 10px 10px 10px 14px; }
+.signy--touch .signy__log { padding: 14px 12px; }
+.signy--touch .signy__note { padding: 6px 12px 10px; }
+
+/* Handy: Fenster über der Kugel, mit Rand zu allen Seiten; die Kugel weicht dem Fenster */
 @media (max-width: 560px) {
-  .signy { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); }
-  .signy:has(.signy__panel) { left: 0; right: 0; bottom: 0; z-index: 110; }
+  .signy--touch .signy__panel { width: calc(100vw - 28px); height: min(440px, calc(100dvh - 96px)); }
   .signy:has(.signy__panel) .signy__launcher { display: none; }
-  .signy__panel { width: 100vw; height: min(88dvh, 640px); border-radius: var(--r-card) var(--r-card) 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
 
 @media (prefers-reduced-motion: reduce) {

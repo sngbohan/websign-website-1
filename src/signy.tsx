@@ -109,6 +109,20 @@ async function remoteAnswer(endpoint: string, history: Msg[]): Promise<Msg> {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const prefers = (query: string) => window.matchMedia?.(query).matches ?? false;
 const DOCK_MEDIA = '(max-width: 1068px)';  // = Breakpoint der .plan-dock in site.css
+// iPad und Handy: kleinere Kugel ohne Körnung, kompaktes Fenster (.signy--touch in signy.css)
+const TOUCH_MEDIA = '(hover: none), (pointer: coarse), (max-width: 1024px)';
+
+function useMedia(query: string): boolean {
+  const [match, setMatch] = useState(() => prefers(query));
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const sync = () => setMatch(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [query]);
+  return match;
+}
 
 function Signy({ cfg, track }: { cfg: SignyConfig; track: Track }) {
   const [open, setOpen] = useState(false);
@@ -122,6 +136,7 @@ function Signy({ cfg, track }: { cfg: SignyConfig; track: Track }) {
   const log = useRef<HTMLDivElement>(null);
   const pending = useRef<string | null>(null);   // Frage, die kam, während Signy noch schrieb
   const restoreFocus = useRef(false);
+  const touch = useMedia(TOUCH_MEDIA);
 
   // Einmal pro Seitenaufruf grüßt Signy nach einer Weile von selbst (nur die Sprechblase, kein Fenster).
   // Bewusst ohne sessionStorage: Die Seite speichert nichts im Browser (tools/check.mjs, Regel 5).
@@ -147,14 +162,16 @@ function Signy({ cfg, track }: { cfg: SignyConfig; track: Track }) {
   }, []);
 
   useEffect(() => {
-    // Auf Touch-Geräten nicht sofort ins Feld: Die Bildschirmtastatur würde das halbe Fenster verdecken
-    if (open && prefers('(pointer: fine)')) field.current?.focus();
-    // Nach dem Schließen zurück zum Launcher; erst jetzt, weil er auf dem Handy bei offenem Fenster ausgeblendet ist
+    // Auf Touch-Geräten nicht sofort ins Feld: Die Bildschirmtastatur würde den halben Chat verdecken
+    if (open && !touch) field.current?.focus();
+    // Nach dem Schließen zurück zum Launcher; erst jetzt, weil er auf dem Handy bei offenem Fenster ausgeblendet ist.
+    // Auf Touch-Geräten ohne Fokus: Safari zeichnet sonst einen Fokusrahmen um die Kugel.
     if (!open && restoreFocus.current) {
       restoreFocus.current = false;
-      launcher.current?.focus();
+      if (!touch) launcher.current?.focus();
     }
-  }, [open]);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: prefers('(prefers-reduced-motion: reduce)') ? 'auto' : 'smooth' });
@@ -220,11 +237,14 @@ function Signy({ cfg, track }: { cfg: SignyConfig; track: Track }) {
   };
 
   return (
-    <div className={`signy${docked && !open ? ' signy--docked' : ''}`} onKeyDown={(e) => e.key === 'Escape' && open && hide()}>
+    <div
+      className={`signy${docked && !open ? ' signy--docked' : ''}${touch ? ' signy--touch' : ''}`}
+      onKeyDown={(e) => e.key === 'Escape' && open && hide()}
+    >
       {open && (
         <section className="signy__panel" role="dialog" aria-label="Chat mit Signy" aria-modal="false">
           <header className="signy__head">
-            <Avatar size="sm" interactive={false} thinking={busy} />
+            <Avatar size="sm" interactive={false} thinking={busy} grain={!touch} />
             <div className="signy__title">
               <strong>Signy</strong>
               <span>{busy ? 'schreibt …' : 'KI-Assistent von Websign'}</span>
@@ -301,7 +321,7 @@ function Signy({ cfg, track }: { cfg: SignyConfig; track: Track }) {
         aria-label={open ? 'Chat mit Signy schließen' : 'Chat mit Signy öffnen'}
         onClick={() => (open ? hide() : show())}
       >
-        <Avatar size="md" thinking={busy} />
+        <Avatar size={touch ? 'base' : 'md'} thinking={busy} grain={!touch} />
       </button>
     </div>
   );
