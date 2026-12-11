@@ -217,6 +217,10 @@ p + p { margin-top: 0.8em; }
 .hero--scroll .hero__claim > .hero__brand { filter: var(--round) blur(calc((1 - var(--o)) * 14px)); }
 .js .hero--scroll .hero__claim > .fx.hero__brand { filter: var(--round); }
 .hero--scroll .hero__claim > :nth-child(2) { --d: 0.16; }
+/* Ist alles eingeblendet, ist blur(0) nur noch Last: Jeder Weichzeichner-Filter hält eine eigene Zwischenfläche vor, auch bei 0 px.
+   Darum fällt er am Ziel ganz weg (sieht identisch aus). Die Klassen setzt main.js. */
+.hero--scroll .hero__claim.is-shown > * { filter: none; }
+.hero--scroll .hero__claim.is-shown > .hero__brand { filter: var(--round); }
 .hero__content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
 .hero__cta { margin-top: 32px; }
 /* Halbton-Schriftzug im Hero (src/halftone-footer.tsx, mountHalftoneHero): riesig und hoch hinter dem Glas-Logo.
@@ -228,6 +232,7 @@ p + p { margin-top: 0.8em; }
    Ohne JavaScript oder bei reduzierter Bewegung steht er sofort da. */
 .hero--scroll .hero__wordmark { transform: translateY(calc((1 - var(--wm, 0)) * 100%)) scaleY(calc(0.9 + 0.1 * var(--wm, 0))); transform-origin: 50% 100%; opacity: clamp(0, var(--wm, 0) * 1.6, 1); filter: blur(calc((1 - var(--wm, 0)) * 6px)); }
 .hero--scroll [data-glass-hero], .hero--scroll .hero__glass { transform: none; }
+.hero--scroll.is-wm-done .hero__wordmark { filter: none; }
 /* Die Glas-Fläche (WebGL) malt den ganzen Hero deckend in Nachtblau. "lighten" lässt die helleren Punkte des Schriftzugs
    dahinter durchscheinen; das hellere Glas-Logo bleibt davor. */
 .hero__wordmark ~ .stage canvas { mix-blend-mode: lighten; }
@@ -239,6 +244,7 @@ p + p { margin-top: 0.8em; }
 /* Button und Zeile darunter erscheinen mit dem Schriftzug beim Scrollen (--wm, main.js); am Anfang steht nur das Glas-Logo */
 .hero--scroll .hero__content { opacity: var(--bt, 0); transform: translateY(calc((1 - var(--bt, 0)) * 90px)) scale(calc(0.92 + 0.08 * var(--bt, 0))); filter: blur(calc((1 - var(--bt, 0)) * 10px)); pointer-events: none; }
 .hero--scroll .hero__content a { pointer-events: auto; }
+.hero--scroll.is-bt-done .hero__content { filter: none; }
 .hero .hero__meta, .hero .hero__meta .link { color: #fff; }
 .hero .hero__meta { text-shadow: 0 0 14px #05070c, 0 0 4px #05070c; }
 .hero__wordmark .hwf-top, .hero__wordmark .hwf-rule { display: none; }
@@ -383,8 +389,15 @@ p + p { margin-top: 0.8em; }
 .lens__fallback p { margin-top: 8px; color: var(--text-secondary); }
 
 /* ---------- Video-Szene „So könnte deine Website aussehen“ (video-scrub.js) ----------
-   Ohne .vscrub--live (kein JS, reduzierte Bewegung, Video lädt nicht): Standbild mit abgedunkeltem Titel. */
-.vscrub { position: relative; height: 100vh; height: 100dvh; min-height: 420px; overflow: hidden; background: var(--ink); color: var(--on-dark); }
+   Gleiche Bauweise wie Hero und Leistungs-Szene: Der Abschnitt ist so hoch wie der Scrollweg, .vscrub__pin bleibt per
+   position: sticky stehen und video-scrub.js liest nur die Scroll-Position. Nichts wird abgefangen oder festgehalten,
+   die Seite scrollt in jedem Tempo ganz normal. Ohne JS, bei reduzierter Bewegung oder wenn das Video nicht lädt
+   (.vscrub--static): ein Bildschirm hoch, Standbild mit abgedunkeltem Titel. */
+.vscrub { position: relative; background: var(--ink); color: var(--on-dark); }
+.vscrub__pin { position: relative; height: 100vh; height: 100dvh; min-height: 420px; overflow: hidden; }
+/* Der Scrollweg wird von Anfang an reserviert (nicht erst, wenn video-scrub.js geladen ist): Beim Nachladen springt nichts. */
+.js:not(.reduced-motion) .vscrub:not(.vscrub--static) { height: calc(max(100svh, 420px) + var(--vscrub-run, 3600px)); }
+.js:not(.reduced-motion) .vscrub:not(.vscrub--static) .vscrub__pin { position: sticky; top: 0; height: max(100svh, 420px); }
 .vscrub__stage { position: absolute; inset: var(--nav-height) 0 0; }   /* unter der festen Navigation: nichts vom Video verdeckt */
 .vscrub video { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
 @media (min-aspect-ratio: 2/1) { .vscrub video { object-fit: contain; } }   /* ultrabreit: nichts oben/unten abschneiden. Hochformat füllt den Schirm: Tür, Pool und Straße liegen genau in der Mitte */
@@ -410,7 +423,6 @@ p + p { margin-top: 0.8em; }
 .vscrub__bar { position: absolute; inset: auto 0 0; height: 2px; background: rgba(255, 255, 255, 0.12); }
 .vscrub__bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand-blue), var(--brand-ice)); transform: scaleX(0); transform-origin: 0 50%; }
 .vscrub:not(.vscrub--live) :is(.vscrub__tagline, .vscrub__hint, .vscrub__bar) { display: none; }
-:root:has(.vscrub.is-locked) { overscroll-behavior: none; }   /* kein Gummiband und kein Neuladen per Wischen, solange das Video läuft */
 
 /* ---------- Scroll-Galerie ---------- */
 .gallery-wrap { position: relative; }
@@ -972,6 +984,11 @@ p + p { margin-top: 0.8em; }
 /* Im Hero startet das Licht erst, wenn der Claim ganz da ist (.is-shown von initHeroScroll), Zeile für Zeile versetzt */
 .js .hero--scroll .hero__claim .fx--shine { animation: none; }
 .js .hero--scroll .hero__claim.is-shown .fx--shine { animation: fx-shine 7s linear infinite, fx-flow 9s linear infinite, fx-glow 4.8s ease-in-out infinite; animation-delay: calc(var(--d, 0) * 1s), 0s, 0s; }
+
+/* Außerhalb des Bildes stehen die Endlos-Animationen still (main.js, initPauseOffscreen) */
+.fx--shine.is-offscreen, .link--glitter .glitter__t.is-offscreen { animation-play-state: paused !important; }
+/* Im Hero ist am Ende jedes Zeichen scharf: den Weichzeichner mit 0 px gar nicht erst vorhalten (eine Zwischenfläche je Zeichen) */
+.js .hero--scroll .hero__claim.is-shown .fx .fx-c { filter: none; }
 
 /* ---------- M · 735–1068 px ---------- */
 @media (max-width: 1068px) {

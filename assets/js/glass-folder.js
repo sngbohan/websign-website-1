@@ -200,7 +200,9 @@ function createArtJob(width, height, recipe, seed) {
 
 const recipeOf = (art) => (typeof art === 'string' ? ART_PRESETS[art] || ART_PRESETS.navy : art);
 
-// Ein gemeinsamer Maler: Alle Ordner reihen ihre Bilder hier ein, die Schlange arbeitet höchstens 7 ms pro Frame.
+// Ein gemeinsamer Maler: Alle Ordner reihen ihre Bilder hier ein, die Schlange arbeitet höchstens 4 ms pro Frame
+// (früher 7 ms): Bei 60 Hz bleiben 12 ms für Scrollen, Hero und Video-Szene, das Scrollen ruckelt nicht, während die Bilder entstehen.
+const SLICE_MS = 4;
 const artCache = new Map();
 const queue = [];
 let pumping = false;
@@ -209,7 +211,7 @@ function pump() {
   if (pumping) return;
   pumping = true;
   const tick = () => {
-    const until = performance.now() + 7;
+    const until = performance.now() + SLICE_MS;
     while (queue.length && performance.now() < until) {
       const head = queue[0];
       if (head.job.step(4)) {

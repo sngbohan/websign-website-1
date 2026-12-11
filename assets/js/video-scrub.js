@@ -1,26 +1,34 @@
-// Websign · Video-Szene „So könnte deine Website aussehen“ (Scroll spult das Video, die Seite steht so lange still)
-// Nach der Komponente „scroll-locked-video-hero“ (21st.dev, Guglielmo Giannattasio), ohne React neu umgesetzt,
+// Websign · Video-Szene „So könnte deine Website aussehen“ (Scrollen spult das Video)
+// Nach der Idee der Komponente „scroll-locked-video-hero“ (21st.dev, Guglielmo Giannattasio), ohne React umgesetzt,
 // damit sie ohne Build und ohne React-Download läuft. Die TSX-Fassung liegt in components/ui/scroll-locked-video-hero.tsx.
 //
-// <section data-scrub-video data-scrub-distance="3600">
-//   <video data-src="assets/media/video/….mp4" poster="….jpg" muted playsinline preload="none" aria-hidden="true"></video>
-//   … .vscrub__title, .vscrub__tagline, .vscrub__hint, .vscrub__bar …
+// <section class="vscrub" data-scrub-video data-scrub-distance="3600">
+//   <div class="vscrub__pin">
+//     <video data-src="assets/media/video/….mp4" data-fps="24" poster="….jpg" muted playsinline preload="none" aria-hidden="true"></video>
+//     … .vscrub__title, .vscrub__tagline, .vscrub__hint, .vscrub__bar …
+//   </div>
 // </section>
 //
-// Ablauf: Erreicht die Oberkante der Sektion beim Scrollen den Bildschirmrand, rastet sie dort ein. Mausrad, Touch und
-// Pfeil-/Bildtasten spulen dann das Video vor und zurück, die Seite bewegt sich nicht. Ist das Video am Ende und man
-// scrollt weiter, geht die Seite normal weiter; zurück am Anfang ebenso nach oben. Von unten kommend rastet sie wieder ein.
-// Anders als das Original wird der Body nie fixiert: Gesperrt wird nur über preventDefault, solange die Sektion steht.
-// Bildlaufleiste, Anker-Links, Tab und Pos1/Ende geben die Seite sofort frei.
-// Ohne JavaScript, bei reduzierter Bewegung oder wenn das Video nicht lädt: Standbild mit Titel, nichts wird gesperrt.
+// Bauweise wie Hero und Leistungs-Szene: Der Abschnitt ist (100 % Bildschirmhöhe + data-scrub-distance) hoch, .vscrub__pin
+// bleibt per position: sticky stehen. Das Video-Bild hängt allein an der Scroll-Position: p = 0 am Anfang des Scrollwegs,
+// p = 1 an seinem Ende. Es gibt KEINE Mausrad-, Touch- oder Tastatur-Abfangerei, kein Einrasten und kein scrollTo: Die Seite
+// läuft immer nativ, egal wie schnell oder wie kräftig gescrollt wird (Mausrad, Trackpad-Schwung, Bildlaufleiste, Tastatur,
+// Anker-Link, Touch-Fling). Was hier passiert, ist nur Darstellung.
+//
+// Glättung und Spulen:
+//  - Der Spulstand folgt p mit einer zeitbasierten Glättung (unabhängig von der Bildrate, ohne Überschwingen).
+//  - Das Video springt auf ganze Einzelbilder (data-fps). Es läuft immer genau ein Sprung; ist er fertig, geht der nächste
+//    zum neuesten Wunsch. So staut sich bei schnellem Scrollen nie eine Warteschlange auf, und das Video landet auf jeden
+//    Fall auf dem Bild, das zur endgültigen Position gehört.
+//  - Außerhalb der Nähe des Abschnitts läuft nichts (kein Scroll-Listener, keine Animation).
+// Ohne JavaScript, bei reduzierter Bewegung oder wenn das Video nicht lädt: Standbild mit Titel, ein Bildschirm hoch.
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (x) => x * x * (3 - 2 * x);
 const INTRO = 0.05;    // erster Teil des Wegs: Titel verschwindet, Video steht auf dem ersten Bild
 const OUTRO = 0.07;    // letzter Teil: Video steht auf dem Schlussbild, der Schlusssatz erscheint
-const PUSH = 160;      // so weit (px) muss man über das Ende hinaus weiterscrollen, bis die Seite freigegeben wird
-const GRACE = 600;     // ms nach dem Einrasten, in denen Rest-Schwung der Seite zurückgesetzt statt als Freigabe gewertet wird
-const KEYS = { ArrowDown: 1, ArrowUp: -1, PageDown: 2, PageUp: -2, ' ': 2 };
+const TAU = 0.08;      // Glättung in Sekunden: nach ca. 0,25 s ist der Abstand zum Ziel praktisch weg
+const SEEK_GUARD = 700; // ms: bleibt „seeked“ so lange aus, nicht hängen bleiben
 
 export function initVideoScrub(track = () => {}) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -30,21 +38,29 @@ export function initVideoScrub(track = () => {}) {
 function setup(section, track) {
   if (section.__scrub) return;
   const video = section.querySelector('video[data-src]');
-  if (!video) return;
+  const pin = section.querySelector('.vscrub__pin');
+  if (!video || !pin) return;
   section.__scrub = true;
 
   const $ = (sel) => section.querySelector(sel);
   const title = $('.vscrub__title'), tagline = $('.vscrub__tagline'), hint = $('.vscrub__hint'), bar = $('.vscrub__bar i');
   const veil = $('.vscrub__veil');   // dunkelt das helle Video ab, solange Titel oder Schlusssatz darauf stehen
-  const distance = Number(section.dataset.scrubDistance) || 3600;
+  const run = Number(section.dataset.scrubDistance) || 3600;
+  const fps = Number(video.dataset.fps) || 24;
+  section.style.setProperty('--vscrub-run', `${run}px`);
 
-  let duration = 0, ready = false, failed = false;
-  let target = 0, current = 0, raf = 0;
-  let locked = false, lockY = 0, lockedAt = 0, push = 0;
-  let touchY = 0, touching = false, lastGesture = -Infinity, anchorUntil = 0, prevTop = null;
-  let seeking = false, pendingTime = null, lastSeek = -1, seekGuard = 0;
-  let listening = false, finished = false;
-  const now = () => performance.now();
+  let duration = 0, nFrames = 1, ready = false, failed = false;
+  let max = run;                       // Länge des Scrollwegs in px (Abschnittshöhe minus Bühnenhöhe)
+  let target = 0, current = 0, raf = 0, last = 0;
+  let wantFrame = 0, issued = -1, seeking = false, guard = 0;
+  let listening = false, started = false, finished = false;
+  const prev = {};                     // zuletzt geschriebene Werte: nur Änderungen gehen ins DOM
+
+  const put = (el, key, prop, value) => {
+    if (!el || prev[key] === value) return;
+    prev[key] = value;
+    el.style[prop] = value;
+  };
 
   // ---------- Video laden ----------
   section.classList.add('vscrub--live');
@@ -59,9 +75,10 @@ function setup(section, track) {
     video.load();
     // iOS lädt oft keine Videodaten, solange nichts abgespielt wurde: einmal stumm anspielen und sofort anhalten.
     const p = video.play();
-    if (p && p.then) p.then(() => { video.pause(); seekTo(timeFor(current)); }).catch(() => {}); else video.pause();
+    const back = () => { issued = -1; pump(); };   // das Anspielen hat die Zeit verschoben: wieder aufs gewünschte Bild
+    if (p && p.then) p.then(() => { video.pause(); back(); }).catch(() => {}); else { video.pause(); back(); }
   };
-  fetch(video.dataset.src)
+  fetch(video.dataset.src, { priority: 'low' })    // niedrige Priorität: konkurriert nicht mit dem, was die Seite sofort braucht
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((b) => useSrc(URL.createObjectURL(b)))
     .catch(() => useSrc(video.dataset.src));
@@ -69,246 +86,114 @@ function setup(section, track) {
   const onReady = () => {
     if (ready || !(video.duration > 0)) return;
     duration = video.duration; ready = true;
+    nFrames = Math.max(1, Math.round(duration * fps));
     section.classList.add('is-ready');
-    seekTo(timeFor(current));
+    render();
   };
   video.addEventListener('loadeddata', onReady);
   video.addEventListener('loadedmetadata', onReady);
   if (video.readyState >= 2) onReady();
   video.addEventListener('error', () => {           // Video fehlt oder Format nicht unterstützt: zurück zum Standbild
-    failed = true; release(); detach();
-    section.classList.remove('vscrub--live', 'is-ready', 'is-locked');
+    if (failed) return;
+    failed = true; detach();
+    clearTimeout(guard); cancelAnimationFrame(raf); raf = 0;
+    const r = section.getBoundingClientRect(), before = section.offsetHeight;
+    section.classList.remove('vscrub--live', 'is-ready');
+    section.classList.add('vscrub--static');        // Scrollweg wieder weg, ein Bildschirm hoch
+    const delta = before - section.offsetHeight;
+    // Die Seite soll dabei nicht springen: Liegt die Sektion über dem Bildschirm, bleibt der Inhalt stehen;
+    // steckt man mittendrin, geht es an ihren Anfang.
+    if (r.bottom <= 0) window.scrollBy({ top: -delta, behavior: 'instant' });
+    else if (r.top < 0) window.scrollBy({ top: r.top, behavior: 'instant' });
     if (poster) video.poster = poster;
-    cancelAnimationFrame(raf); raf = 0;
-    [title, tagline, veil, video].forEach((el) => el && el.removeAttribute('style'));
+    [title, tagline, veil, video, hint, bar].forEach((el) => el && el.removeAttribute('style'));
   }, true);
 
-  video.addEventListener('seeked', () => {
-    seeking = false; clearTimeout(seekGuard);
-    if (pendingTime !== null) { const t = pendingTime; pendingTime = null; seekTo(t); }
-  });
-  function seekTo(t) {
-    if (!ready) return;
-    // Während ein Sprung läuft, immer den neuesten Wunsch merken (auch wenn er dem letzten Sprung gleicht):
-    // Sonst bliebe beim schnellen Hin-und-her-Spulen ein veralteter Wunsch stehen und das Video auf dem falschen Bild.
-    if (seeking) { pendingTime = t; return; }
-    if (Math.abs(t - lastSeek) < 0.004) return;
-    seeking = true; lastSeek = t;
-    clearTimeout(seekGuard);
-    seekGuard = setTimeout(() => { if (seeking) { seeking = false; kick(); render(); } }, 700);   // „seeked“ blieb aus: nicht hängen bleiben
-    video.currentTime = t;
+  // ---------- Spulen: immer nur ein Sprung gleichzeitig, danach der neueste Wunsch ----------
+  video.addEventListener('seeked', () => { seeking = false; clearTimeout(guard); pump(); });
+  const timeFor = (f) => Math.min(Math.max(0, duration - 0.001), (f + 0.5) / fps);   // Bildmitte: sicher das richtige Bild
+  const frameFor = (p) => Math.round(clamp((p - INTRO) / (1 - INTRO - OUTRO), 0, 1) * (nFrames - 1));
+  function pump() {
+    if (!ready || failed || seeking || wantFrame === issued) return;
+    issued = wantFrame; seeking = true;
+    clearTimeout(guard);
+    guard = setTimeout(() => { seeking = false; issued = -1; pump(); }, SEEK_GUARD);   // Sprung ging verloren: neu ansetzen
+    video.currentTime = timeFor(issued);
   }
-  const timeFor = (p) => clamp((p - INTRO) / (1 - INTRO - OUTRO), 0, 1) * Math.max(0, duration - 0.05);
 
   // ---------- Darstellung ----------
   function render() {
     if (failed) return;
-    seekTo(timeFor(current));
+    wantFrame = frameFor(current);
+    pump();
     const ti = smooth(1 - clamp(current / INTRO, 0, 1));
-    if (title) {
-      title.style.opacity = ti.toFixed(3);
-      title.style.transform = `translateY(${((1 - ti) * -24).toFixed(1)}px) scale(${(0.96 + ti * 0.04).toFixed(4)})`;
-      title.style.filter = ti > 0.999 ? '' : `blur(${((1 - ti) * 10).toFixed(2)}px)`;
-    }
+    put(title, 'to', 'opacity', ti.toFixed(3));
+    put(title, 'tt', 'transform', `translateY(${((1 - ti) * -24).toFixed(1)}px) scale(${(0.96 + ti * 0.04).toFixed(4)})`);
+    put(title, 'tf', 'filter', ti > 0.999 ? '' : `blur(${((1 - ti) * 10).toFixed(2)}px)`);
     const to = smooth(clamp((current - (1 - OUTRO)) / OUTRO, 0, 1));
-    if (veil) veil.style.opacity = Math.max(ti, to * 0.6).toFixed(3);
-    if (tagline) {
-      tagline.style.opacity = to.toFixed(3);
-      tagline.style.transform = `translateY(${((1 - to) * 20).toFixed(1)}px) scale(${(0.97 + to * 0.03).toFixed(4)})`;
-      tagline.style.filter = to > 0.999 ? '' : `blur(${((1 - to) * 8).toFixed(2)}px)`;
+    put(veil, 'vo', 'opacity', Math.max(ti, to * 0.6).toFixed(3));
+    put(tagline, 'go', 'opacity', to.toFixed(3));
+    put(tagline, 'gt', 'transform', `translateY(${((1 - to) * 20).toFixed(1)}px) scale(${(0.97 + to * 0.03).toFixed(4)})`);
+    put(tagline, 'gf', 'filter', to > 0.999 ? '' : `blur(${((1 - to) * 8).toFixed(2)}px)`);
+    put(tagline, 'gv', 'visibility', to < 0.001 ? 'hidden' : '');   // aria-hidden: ungesehen nichts zeichnen
+    if (hint) {
+      const gone = current > 0.002;
+      if (prev.hint !== gone) { prev.hint = gone; hint.classList.toggle('is-gone', gone); }
     }
-    if (hint) hint.classList.toggle('is-gone', target > 0.002 || current > 0.002);
-    if (bar) bar.style.transform = `scaleX(${current.toFixed(4)})`;
-    video.style.transform = `scale(${(1 + current * 0.04).toFixed(4)})`;
-    if (current >= 1 && !finished) { finished = true; track('video-scrub', { state: 'ende' }); }
+    put(bar, 'b', 'transform', `scaleX(${current.toFixed(4)})`);
+    put(video, 'v', 'transform', `scale(${(1 + current * 0.04).toFixed(4)})`);
   }
-  function frame() {
+
+  // ---------- Position lesen und glätten ----------
+  const measure = () => { max = Math.max(1, section.offsetHeight - pin.offsetHeight); };
+  const progress = () => clamp(-section.getBoundingClientRect().top / max, 0, 1);
+  function frame(ts) {
     raf = 0;
-    current += (target - current) * 0.18;
-    if (Math.abs(target - current) < 0.0004) current = target;
+    const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60;
+    last = ts;
+    const r = section.getBoundingClientRect();
+    target = clamp(-r.top / max, 0, 1);
+    current += (target - current) * (1 - Math.exp(-dt / TAU));   // gleich schnell bei 60, 120 oder 240 Hz
+    if (Math.abs(target - current) < 0.0002) current = target;
     render();
-    if (current !== target) raf = requestAnimationFrame(frame);
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const jump = (p) => { target = current = p; push = 0; render(); };
-
-  // ---------- Einrasten und Freigeben ----------
-  const top = () => section.getBoundingClientRect().top;
-  const pageTop = () => top() + window.scrollY;
-  const scrollToY = (y) => window.scrollTo({ top: y, left: window.scrollX, behavior: 'instant' });
-
-  function lock() {
-    if (locked || failed || !ready) return;
-    locked = true; lockedAt = now(); push = 0;
-    lockY = Math.round(pageTop());
-    scrollToY(lockY);
-    section.classList.add('is-locked');
-    if (target === 0) track('video-scrub', { state: 'start' });
-  }
-  function release() {
-    if (!locked) return;
-    locked = false; push = 0;
-    section.classList.remove('is-locked');
-  }
-
-  // Würde diese Bewegung (dy > 0 = nach unten) die Sektion erreichen oder steht sie schon fast an ihrem Platz?
-  function shouldLock(dy) {
-    if (!ready || failed || locked) return false;
-    const t = top(), vh = window.innerHeight;
-    if (dy > 0 && target < 1) return t > 0 ? t - dy <= 0 : t > -vh * 0.5;
-    if (dy < 0 && target > 0) return t < 0 ? t - dy >= 0 : t < vh * 0.5;
-    return false;
-  }
-  // Am Ende (oder Anfang) angekommen und weiter in dieselbe Richtung gedrückt: Seite freigeben.
-  function wantsRelease(dy) {
-    const atEnd = dy > 0 && target >= 1 && current > 0.995;
-    const atStart = dy < 0 && target <= 0 && current < 0.005;
-    if (!atEnd && !atStart) { push = 0; return false; }
-    push += Math.abs(dy);
-    return push > PUSH;
-  }
-  function scrub(dy) {
-    // Kurz nach dem Einrasten (Trackpad-Schwung beim Hochscrollen) und bei Riesen-Schritten nicht gleich durchspulen
-    if (now() - lockedAt < 140) return;
-    target = clamp(target + clamp(dy, -320, 320) / distance, 0, 1);
-    kick();
-  }
-
-  // Spulstand passend zur Lage stellen, solange nichts eingerastet ist: Liegt die Sektion unter dem oberen Rand,
-  // kommt man von oben und das Video gehört an den Anfang; ist sie deutlich nach oben weg, ans Ende.
-  // Nötig nach Sprüngen (Anker-Link, Bildlaufleiste), bei denen die Sektion nie ganz außer Sicht war.
-  function normalize(t = top()) {
-    if (locked || failed) return;
-    if (t > 2 && target > 0) jump(0);
-    else if (t < -window.innerHeight * 0.25 && target < 1) jump(1);
-  }
-
-  // Gibt true zurück, wenn das Ereignis abgefangen werden soll.
-  function input(dy) {
-    lastGesture = now();
-    // Menü oder Modal offen (alle sind <dialog>): Deren Inhalt soll scrollen, nicht das Video.
-    if (document.querySelector('dialog[open]')) { release(); return false; }
-    if (!dy) return locked;
-    normalize();
-    if (!locked) {
-      if (!shouldLock(dy)) return false;
-      lock();
-      return true;
+    // Messung nur, wenn die Sektion wirklich im Bild ist (nicht beim bloßen Nachstellen von weit weg)
+    if (r.bottom > 0 && r.top < innerHeight) {
+      if (!started && target > 0.002) { started = true; track('video-scrub', { state: 'start' }); }
+      if (!finished && current >= 0.999) { finished = true; track('video-scrub', { state: 'ende' }); }
     }
-    if (wantsRelease(dy)) { release(); return false; }
-    scrub(dy);
-    return true;
+    if (current !== target) raf = requestAnimationFrame(frame); else last = 0;
   }
+  const kick = () => { if (!raf && !failed) raf = requestAnimationFrame(frame); };
+  // Ohne Glättung auf die Lage stellen (Seite geladen, Sektion kommt in Reichweite, Größe geändert)
+  const snap = () => { measure(); target = current = progress(); render(); };
 
-  const onWheel = (e) => {
-    if (e.ctrlKey || e.defaultPrevented) return;                     // Zoomen per Trackpad nicht anfassen
-    const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
-    if (Math.abs(e.deltaX) > Math.abs(dy) && !locked) return;        // waagerechtes Wischen (z. B. Galerie) durchlassen
-    if (input(dy) && e.cancelable) e.preventDefault();
-  };
-  const onTouchStart = (e) => { if (e.touches.length === 1) { touchY = e.touches[0].clientY; touching = true; } };
-  const onTouchMove = (e) => {
-    if (e.touches.length !== 1) return;
-    const y = e.touches[0].clientY, dy = (touchY - y) * 1.6;
-    touchY = y;
-    if (input(dy) && e.cancelable) e.preventDefault();
-  };
-  const onTouchEnd = () => { touching = false; lastGesture = now(); };
-  const onKey = (e) => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    const el = e.target;
-    if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|VIDEO|AUDIO)$/.test(el.tagName))) return;
-    if (document.querySelector('dialog[open]')) { release(); return; }
-    if (locked && (e.key === 'Home' || e.key === 'End' || e.key === 'Tab')) { release(); return; }
-    let step = KEYS[e.key];
-    if (!step) return;
-    if (e.key === ' ' && e.shiftKey) step = -2;
-    const dy = Math.abs(step) === 2 ? Math.sign(step) * window.innerHeight * 0.8 : step * 100;
-    lastGesture = now();
-    if (!locked) { normalize(); return; }                            // Einrasten beim Tastatur-Scrollen übernimmt onScroll
-    if (wantsRelease(dy)) { release(); return; }
-    e.preventDefault();
-    scrub(dy);
-  };
-  const onScroll = () => {
-    const t = top();
-    if (locked) {
-      if (Math.abs(window.scrollY - lockY) > 1) {
-        // Rest-Schwung direkt nach dem Einrasten oder während der Finger liegt: zurücksetzen.
-        // Später heißt es: Bildlaufleiste, Anker-Link oder Skript haben die Seite bewegt. Dann freigeben.
-        if (touching || now() - lockedAt < GRACE) scrollToY(lockY); else release();
-      }
-      prevTop = t;
-      return;
-    }
-    // Ohne Mausrad-Ereignis über die Sektion gescrollt (Tastatur, Touch-Schwung): beim Überqueren einrasten.
-    const byUser = now() - lastGesture < 1200 && now() > anchorUntil;
-    if (prevTop !== null && byUser && ready && !failed) {
-      if (prevTop > 0 && t <= 0 && target < 1) lock();
-      else if (prevTop < 0 && t >= 0 && target > 0) lock();
-    }
-    normalize(t);
-    prevTop = t;
-  };
-  const onClick = (e) => {
-    const a = e.target.closest && e.target.closest('a[href^="#"]');
-    if (a) { anchorUntil = now() + 1500; release(); }
-  };
-  const onResize = () => {
-    if (!locked) return;
-    lockY = Math.round(pageTop());
-    scrollToY(lockY);
-  };
-  const onHidden = () => { if (document.hidden) { touching = false; } };
-
-  // Nicht-passive Listener bremsen das Scrollen der ganzen Seite. Deshalb hängen sie nur, solange die Sektion nah ist.
+  // ---------- Nur in der Nähe zuhören ----------
+  let ro = null;
   function attach() {
-    if (listening) return;
+    if (listening || failed) return;
     listening = true;
-    addEventListener('wheel', onWheel, { passive: false });
-    addEventListener('touchstart', onTouchStart, { passive: true });
-    addEventListener('touchmove', onTouchMove, { passive: false });
-    addEventListener('touchend', onTouchEnd, { passive: true });
-    addEventListener('touchcancel', onTouchEnd, { passive: true });
-    addEventListener('keydown', onKey);
-    addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onResize);
-    document.addEventListener('click', onClick, true);
-    document.addEventListener('visibilitychange', onHidden);
-    prevTop = top();
-    normalize(prevTop);
+    snap();
+    addEventListener('scroll', kick, { passive: true });
+    if ('ResizeObserver' in window) {
+      ro = new ResizeObserver(() => { measure(); kick(); });
+      ro.observe(section); ro.observe(pin);
+    } else addEventListener('resize', kick);
   }
   function detach() {
     if (!listening) return;
     listening = false;
-    removeEventListener('wheel', onWheel);
-    removeEventListener('touchstart', onTouchStart);
-    removeEventListener('touchmove', onTouchMove);
-    removeEventListener('touchend', onTouchEnd);
-    removeEventListener('touchcancel', onTouchEnd);
-    removeEventListener('keydown', onKey);
-    removeEventListener('scroll', onScroll);
-    removeEventListener('resize', onResize);
-    document.removeEventListener('click', onClick, true);
-    document.removeEventListener('visibilitychange', onHidden);
-    prevTop = null;
+    removeEventListener('scroll', kick);
+    removeEventListener('resize', kick);
+    if (ro) { ro.disconnect(); ro = null; }
+    cancelAnimationFrame(raf); raf = 0; last = 0;
+    snap();   // wer wegscrollt, lässt das Video am passenden Ende stehen (oben: Anfang, unten: letztes Bild)
   }
-
-  // Weit weg: Listener ab und das Video auf die passende Seite stellen. Wer von unten kommt, sieht das Ende
-  // und spult rückwärts; wer von oben kommt, beginnt am Anfang.
-  const settle = () => {
-    const r = section.getBoundingClientRect();
-    if (r.top >= window.innerHeight) jump(0);
-    else if (r.bottom <= 0) jump(1);
-  };
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => {
       const near = entries[entries.length - 1].isIntersecting;
-      if (near && !failed) attach();
-      else if (!near && !locked) { detach(); settle(); }
-    }, { rootMargin: '60% 0px' }).observe(section);
+      if (near) attach(); else detach();
+    }, { rootMargin: '50% 0px' }).observe(section);
   } else attach();
 
-  settle();
-  render();
+  snap();
 }

@@ -236,15 +236,21 @@ export default function HalftoneWordmarkFooter({
     // Flat arrays: x, y, vx, vy, hx, hy, r per dot.
     let dots = new Float32Array(0)
     let count = 0
+    let warmIdx = new Int32Array(0)   // Indizes der Punkte, die gerade in Mischfarbe gezeichnet werden
     let grainTile = null as HTMLCanvasElement | null
+    let grainPattern = null as CanvasPattern | null
+    let lastPx = -1e6   // Mausstand beim letzten Zeichnen: Rührt sich weder Maus noch ein Punkt, bleibt das Bild stehen
+    let lastPy = -1e6
     const ink = hwfHex(opts.current.colors.ink) || [233, 228, 218]
     const warm = hwfHex(opts.current.colors.warm) || [233, 118, 43]
 
     const layout = () => {
       const o = opts.current
-      const rect = root.getBoundingClientRect()
-      w = Math.max(1, Math.round(rect.width))
-      h = Math.max(1, Math.round(rect.height))
+      // Layout-Maße (offset…), nicht getBoundingClientRect: Im Hero steckt der Schriftzug in einem Element, das beim Scrollen
+      // per transform verschoben und gestaucht wird (scaleY 0,9 → 1). Das Rechteck wäre dann bis zu 10 % zu niedrig, die
+      // Leinwand würde zu klein angelegt und danach in die Höhe gezogen: Aus den Punkten würden Ovale.
+      w = Math.max(1, root.offsetWidth)
+      h = Math.max(1, root.offsetHeight)
       dpr = Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
@@ -298,6 +304,7 @@ export default function HalftoneWordmarkFooter({
       }
       dots = new Float32Array(tmp)
       count = tmp.length / 7
+      warmIdx = new Int32Array(count)
 
       // A fixed tile of print grain, drawn once and laid over every frame.
       grainTile = document.createElement("canvas")
@@ -313,6 +320,7 @@ export default function HalftoneWordmarkFooter({
         }
         g.putImageData(id, 0, 0)
       }
+      grainPattern = grainTile ? ctx.createPattern(grainTile, "repeat") : null   // einmal anlegen, nicht in jedem Bild
       awake = true
     }
 
@@ -325,7 +333,13 @@ export default function HalftoneWordmarkFooter({
       const r = o.interactive && !reduced ? Math.max(0, o.radius) : 0
       const ringAge = ring.t < 0 ? 1e9 : now - ring.t
       const ringR = ringAge * 0.9
-      let moving = false
+      let moving = false   // irgendein Punkt ist noch nicht zu Hause (oder schnell)
+      let changed = false  // irgendein Punkt hat sich in diesem Bild wirklich bewegt
+      // Alle Punkte in Grundfarbe (also fast alle) bilden EINEN Pfad mit einem einzigen fill(): Das ist um ein Vielfaches
+      // schneller als ein beginPath/arc/fill samt Farbtext je Punkt. Nur die erwärmten Punkte nahe der Maus werden einzeln gezeichnet.
+      ctx.fillStyle = o.colors.ink
+      ctx.beginPath()
+      let warmCount = 0
       for (let i = 0; i < count; i++) {
         const j = i * 7
         let x = dots[j]
@@ -346,6 +360,8 @@ export default function HalftoneWordmarkFooter({
               vy += (dy / d) * f
             }
           }
+          const ox = x
+          const oy = y
           const s = hwfStep(x, y, vx, vy, hx, hy, px, py, r)
           x = s[0]
           y = s[1]
@@ -358,37 +374,56 @@ export default function HalftoneWordmarkFooter({
             vx = 0
             vy = 0
           }
+          // Erst nach dem Einrasten vergleichen: Ein Punkt am Rand des Mausradius würde sonst jedes Bild ein Stück wegrutschen
+          // und wieder einrasten (Lage am Ende unverändert) und die Schleife für immer wachhalten.
+          if (Math.abs(x - ox) + Math.abs(y - oy) > 0.002) changed = true
           dots[j] = x
           dots[j + 1] = y
           dots[j + 2] = vx
           dots[j + 3] = vy
         }
         const k = hwfWarmth(x, y, hx, hy, 28)
+        if (k > 0.02) {
+          warmIdx[warmCount++] = i   // später einzeln in Mischfarbe
+          continue
+        }
+        const rad = dots[j + 6]
+        ctx.moveTo(x + rad, y)   // neuer Teilpfad, sonst verbindet der Pfad die Kreise mit Linien
+        ctx.arc(x, y, rad, 0, 6.2832)
+      }
+      ctx.fill()
+      for (let n = 0; n < warmCount; n++) {
+        const j = warmIdx[n] * 7
+        const x = dots[j]
+        const y = dots[j + 1]
+        const k = hwfWarmth(x, y, dots[j + 4], dots[j + 5], 28)
         ctx.fillStyle =
-          k > 0.02
-            ? "rgb(" +
-              Math.round(ink[0] + (warm[0] - ink[0]) * k) + "," +
-              Math.round(ink[1] + (warm[1] - ink[1]) * k) + "," +
-              Math.round(ink[2] + (warm[2] - ink[2]) * k) + ")"
-            : o.colors.ink
+          "rgb(" +
+          Math.round(ink[0] + (warm[0] - ink[0]) * k) + "," +
+          Math.round(ink[1] + (warm[1] - ink[1]) * k) + "," +
+          Math.round(ink[2] + (warm[2] - ink[2]) * k) + ")"
         ctx.beginPath()
         ctx.arc(x, y, dots[j + 6], 0, 6.2832)
         ctx.fill()
       }
 
-      if (grainTile && o.grain > 0) {
+      if (grainPattern && o.grain > 0) {
         ctx.globalAlpha = Math.min(1, o.grain) * 0.09
         ctx.globalCompositeOperation = "overlay"
-        const pattern = ctx.createPattern(grainTile, "repeat")
-        if (pattern) {
-          ctx.fillStyle = pattern
-          ctx.fillRect(0, 0, w, h)
-        }
+        ctx.fillStyle = grainPattern
+        ctx.fillRect(0, 0, w, h)
         ctx.globalAlpha = 1
         ctx.globalCompositeOperation = "source-over"
       }
-      // Sleep once everything is home and nothing is pushing.
-      awake = moving || ringAge < 900 || px > -1e4
+      // Schlafen, sobald nichts mehr zu tun ist. Steht die Maus still auf dem Schriftzug, kommen die verdrängten Punkte
+      // irgendwann zur Ruhe (kein Punkt bewegt sich mehr): Dann wäre jedes weitere Bild dasselbe wie das letzte, es wird
+      // erst bei der nächsten Mausbewegung wieder gezeichnet. (Früher lief die Schleife mit 60 Bildern/s, solange die Maus
+      // über dem Hero stand.) Ohne Maus gilt weiter: wach, bis alle Punkte zu Hause sind.
+      const pointerOn = px > -1e4
+      const pointerMoved = px !== lastPx || py !== lastPy
+      lastPx = px
+      lastPy = py
+      awake = pointerOn ? changed || pointerMoved || ringAge < 900 : moving || ringAge < 900
     }
 
     const loop = (now: number) => {

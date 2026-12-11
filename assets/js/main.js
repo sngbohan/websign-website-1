@@ -111,6 +111,10 @@ function initHeroScroll() {
     if (Math.abs(tb - cb) < 0.0005) cb = tb;
     hero.style.setProperty('--wm', (1 - Math.pow(1 - cw, 3)).toFixed(4));   // sanft auslaufend
     hero.style.setProperty('--bt', (1 - Math.pow(1 - cb, 3)).toFixed(4));
+    // Am Ziel den (dann wirkungslosen) Weichzeichner abschalten, siehe site.css (.is-wm-done, .is-bt-done)
+    const wmDone = cw >= 1, btDone = cb >= 1;
+    if (wmDone !== hero.classList.contains('is-wm-done')) hero.classList.toggle('is-wm-done', wmDone);
+    if (btDone !== hero.classList.contains('is-bt-done')) hero.classList.toggle('is-bt-done', btDone);
     if (cw !== tw || cb !== tb) requestAnimationFrame(glide); else gliding = false;
   };
   let ticking = false;
@@ -217,12 +221,32 @@ function initTextFx() {
   if (document.fonts) document.fonts.ready.then(paint);
 }
 
+// ---------- Endlos-Animationen nur laufen lassen, solange man sie sieht ----------
+// Der Lichtstreifen und Farbfluss der blauen Überschriften animieren registrierte Variablen (--sweep, --flow) auf der
+// Überschrift. Das ist Hauptthread-Arbeit: Jedes Bild müssen alle Zeichen-Spans neu berechnet werden, und zwar für alle
+// neun Überschriften gleichzeitig, auch wenn keine im Bild ist. Außerhalb des Bildes werden sie deshalb angehalten
+// (animation-play-state: paused, siehe .is-offscreen in site.css) und laufen an derselben Stelle weiter, wenn sie zurückkommen.
+function initPauseOffscreen() {
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) en.target.classList.toggle('is-offscreen', !en.isIntersecting);
+  }, { rootMargin: '120px 0px' });
+  $$('.fx--shine, .link--glitter .glitter__t').forEach((el) => io.observe(el));
+}
+
 // ---------- Sichtbarkeit je Sektion melden ----------
 function initSectionTracking() {
   if (!('IntersectionObserver' in window)) return;
+  // „Gesehen“ heißt: 30 % der Sektion sind im Bild, bei hohen Sektionen (Szenen, Video: mehrere Bildschirme) 30 % des Bildschirms.
+  // Ein fester Schwellwert von 0,3 würde bei Sektionen über etwa 3,3 Bildschirmen nie erreicht und ihr Ereignis nie auslösen.
+  const steps = Array.from({ length: 51 }, (_, i) => i / 50);
   const io = new IntersectionObserver((entries) => {
-    for (const en of entries) if (en.isIntersecting) { track('section-view', { section: en.target.dataset.section }); io.unobserve(en.target); }
-  }, { threshold: 0.3 });
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      const base = Math.min(en.boundingClientRect.height, (en.rootBounds && en.rootBounds.height) || window.innerHeight);
+      if (base > 0 && en.intersectionRect.height / base >= 0.29) { track('section-view', { section: en.target.dataset.section }); io.unobserve(en.target); }
+    }
+  }, { threshold: steps });
   $$('[data-section]').forEach((s) => io.observe(s));
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-track]');
@@ -355,6 +379,7 @@ function initScene() {
 applyRequires();
 fillConfig();
 initTextFx();
+initPauseOffscreen();
 initReveal();
 initHeroScroll();
 initNav();
@@ -365,10 +390,10 @@ initSectionTracking();
 
 const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
 // Lädt ein Modul erst, wenn sein Abschnitt etwa anderthalb Bildschirme entfernt ist (auch nach Sprung per Anker)
-const near = (sel, load) => {
+const near = (sel, load, margin = '150%') => {
   const el = $(sel);
   if (!('IntersectionObserver' in window)) { load(); return; }
-  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '150% 0px' });
+  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: `${margin} 0px` });
   io.observe(el);
 };
 idle(() => {

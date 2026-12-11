@@ -45,6 +45,21 @@ export interface LiquidMetalButtonProps {
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+/**
+ * Gibt einen ShaderMount frei: Animationsschleife, Beobachter, GPU-Ressourcen und den WebGL-Kontext.
+ * Die Vorlage rief hier `destroy()` auf. Das gibt es in @paper-design/shaders nicht (die Methode heißt `dispose()`),
+ * der Aufruf lief also nie, und jeder ausgehängte Knopf behielt seinen WebGL-Kontext samt Schleife. Beim Hoch- und
+ * Runterscrollen häuften sich die Kontexte, bis der Browser die ältesten kappte (auch die von Hero-Logo, 3D-Logo, Karussell).
+ */
+const releaseShader = (mount: { dispose?: () => void; destroy?: () => void } | null) => {
+  if (!mount) return;
+  try {
+    (mount.dispose ?? mount.destroy)?.call(mount);
+  } catch {
+    /* schon freigegeben */
+  }
+};
+
 export function LiquidMetalButton({
   label = "Get Started",
   onClick,
@@ -117,9 +132,7 @@ export function LiquidMetalButton({
 
     try {
       if (shaderRef.current) {
-        if (shaderMount.current?.destroy) {
-          shaderMount.current.destroy();
-        }
+        releaseShader(shaderMount.current);
 
         shaderMount.current = new ShaderMount(
           shaderRef.current,
@@ -147,10 +160,8 @@ export function LiquidMetalButton({
     }
 
     return () => {
-      if (shaderMount.current?.destroy) {
-        shaderMount.current.destroy();
-        shaderMount.current = null;
-      }
+      releaseShader(shaderMount.current);
+      shaderMount.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

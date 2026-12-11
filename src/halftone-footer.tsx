@@ -74,7 +74,8 @@ export async function mountHalftoneHero(scope: ParentNode = document): Promise<v
     const root = createRoot(el);
     // Streckung so, dass die Buchstaben die ganze Höhe füllen (unten bündig, oben bis zum Rand)
     const draw = () => {
-      const { width, height } = el.getBoundingClientRect();
+      // Layout-Maße: el steckt im Hero in einem Element mit transform (scaleY 0,9 → 1), das Rechteck wäre zu niedrig
+      const width = el.offsetWidth, height = el.offsetHeight;
       const stretch = Math.max(1, (height * 0.97) / (Math.max(1, width) * ratio));
       root.render(
         <HalftoneWordmarkFooter

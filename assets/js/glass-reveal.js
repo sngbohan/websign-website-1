@@ -622,12 +622,16 @@ export async function initGlassReveal(track = () => {}) {
   let playing = !reduceMotion, pauseLeft = 0, outro = 0;
   let started = false, visible = false, lost = false, dirty = true, raf = 0, last = 0;
   let geo = { w: 1, h: 1, cx: 0, cy: 0, tile: 1, local: null };
+  // Auflösungsfaktor: 1 = volle Auflösung. Der Shader rechnet für jeden Pixel des ganzen Hero. Kommt die GPU (kleines
+  // Notebook, Integrated-Grafik, sehr großer Schirm) nicht mit, sinkt der Faktor stufenweise, statt dass die ganze Seite ruckelt.
+  // Er steigt nie wieder: Sonst würde die Auflösung hin- und herspringen. Auf schnellen Geräten bleibt er bei 1.
+  let quality = 1, seen = 0, slow = 0;
 
   // Die Kachel füllt den Platz .hero__glass: so groß wie er hoch ist, höchstens --glass-max und 88 % der Breite.
   // Gemessen wird mit Layout-Werten (offset…), nicht mit getBoundingClientRect: Die Scroll-Szene verschiebt und
   // verkleinert Leinwand und Platz per transform, das soll die Rechnung nicht verfälschen.
   function measure() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.75) * quality;
     const sw = Math.max(1, stage.clientWidth), sh = Math.max(1, stage.clientHeight);
     const cs = getComputedStyle(anchor);
     const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
@@ -647,7 +651,8 @@ export async function initGlassReveal(track = () => {}) {
 
   function tick(now) {
     raf = 0;
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    const gap = last ? now - last : 0;   // ms seit dem letzten Bild (0 = Schleife startet gerade erst)
+    const dt = last ? Math.min(0.1, gap / 1000) : 0;
     last = now;
     if (playing) {
       if (pauseLeft > 0) {
@@ -666,6 +671,15 @@ export async function initGlassReveal(track = () => {}) {
     if (dirty && !lost) {
       renderer.render(frameAt(Math.min(time, end), P, outro), geo.w, geo.h, geo.cx, geo.cy, geo.tile);
       dirty = false;
+      // Bildabstand beobachten, solange die Schleife wirklich läuft (nicht bei Pausen und nicht direkt nach dem Start):
+      // Liegen über 30 Bilder die meisten über ~26 ms (unter 38 Bilder/s), Auflösung eine Stufe senken.
+      if (playing && pauseLeft <= 0 && gap > 0 && gap < 250 && quality > 0.6) {
+        seen++; if (gap > 26) slow++;
+        if (seen >= 30) {
+          if (slow >= 18) { quality = Math.max(0.6, quality * 0.82); measure(); }
+          seen = 0; slow = 0;
+        }
+      }
     }
     if (visible && playing && !lost && !document.hidden) raf = requestAnimationFrame(tick);
     else last = 0;
