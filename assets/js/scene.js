@@ -3,6 +3,8 @@
 // (assets/3d/ws-field.bin); daraus entstehen Höhe, Kanten und Normalen direkt im Shader.
 // Das Canvas wandert in die jeweils sichtbare Bühne. Gerendert wird nur, wenn sich etwas ändert.
 
+import { docTop, onLayout } from './geom.js';
+
 const FIELD_URL = new URL('../3d/ws-field.bin', import.meta.url);
 const BOX = { x0: 17.5, y0: 17.5, x1: 624, y1: 284 };   // Logo-Grenzen im Distanzfeld (px)
 const FOV = (28 * Math.PI) / 180;
@@ -357,11 +359,14 @@ export async function initScenes() {
   const VIEW_HOME = { yaw: -0.45, pitch: 0.16 };
   const sceneEl = document.querySelector('[data-scene]');
   const heroEl = document.querySelector('.hero');
+  // Lage und Höhe einmal gemessen (geom.js): Die Bühnen-Steuerung läuft bei jedem Bild und soll kein Layout erzwingen
+  let sceneTop = 0, sceneH = 1, heroH = 1;
+  onLayout(() => { if (sceneEl) { sceneTop = docTop(sceneEl); sceneH = sceneEl.offsetHeight; } if (heroEl) heroH = heroEl.offsetHeight; });
 
   const controllers = {
     hero(now) {
       const t = baseState();
-      const p = heroEl ? clamp(window.scrollY / Math.max(heroEl.offsetHeight, 1), 0, 1) : 0;
+      const p = heroEl ? clamp(window.scrollY / Math.max(heroH, 1), 0, 1) : 0;
       let e = 1;
       if (!intro.done) {
         if (!intro.start) intro.start = now;
@@ -379,10 +384,7 @@ export async function initScenes() {
     services() {
       const t = baseState();
       let p = 0;
-      if (sceneEl) {
-        const r = sceneEl.getBoundingClientRect();
-        p = clamp(-r.top / Math.max(r.height - window.innerHeight, 1), 0, 1);
-      }
+      if (sceneEl) p = clamp((window.scrollY - sceneTop) / Math.max(sceneH - window.innerHeight, 1), 0, 1);
       if (reduced) p = p < 0.33 ? 0.1 : p < 0.66 ? 0.5 : 1;
       // 1 flaches Zeichen · 2 es löst sich in ein Drahtgitter auf, wölbt sich und dreht · 3 eine Chrom-Welle überzieht es
       // In Schritt 1 zeigt die Seite die Entwurfszeichnung (SVG), das 3D-Zeichen blendet danach darüber ein
@@ -507,7 +509,7 @@ export async function initScenes() {
     let best = null;
     for (const s of stages) if (s.area > 0 && (!best || s.area > best.area)) best = s;
     if (best) activate(best); else if (active) { active.el.classList.remove('is-live'); active = null; canvas.remove(); }
-  }, { rootMargin: '15% 0px', threshold: [0, 0.05, 0.25, 0.5, 0.75, 1] });
+  }, { rootMargin: '60% 0px', threshold: [0, 0.05, 0.25, 0.5, 0.75, 1] });
   stages.forEach((s) => io.observe(s.el));
 
   // ----- Ereignisse -----

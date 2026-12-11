@@ -1,6 +1,7 @@
 // Websign · Seitenlogik: Inhalte aus config.js, Reveal, Navigation, Modals, Galerien, Szenen-Text.
 // 3D, Glas, Konfigurator und die Bausteine motion/count/media werden nachgeladen, damit der erste Aufbau schlank bleibt.
 import { config, REQUIRED_LEGAL } from './config.js';
+import { docTop, onLayout } from './geom.js';
 
 window.__wsReady = true;
 
@@ -117,12 +118,16 @@ function initHeroScroll() {
     if (btDone !== hero.classList.contains('is-bt-done')) hero.classList.toggle('is-bt-done', btDone);
     if (cw !== tw || cb !== tb) requestAnimationFrame(glide); else gliding = false;
   };
-  let ticking = false;
+  let ticking = false, heroTop = 0, lastP = -1;
+  onLayout(() => { heroTop = docTop(hero); lastP = -1; });   // gemessen statt bei jedem Bild erfragt (geom.js)
   const update = () => {
     ticking = false;
-    const p = clamp(-hero.getBoundingClientRect().top / run, 0, 1);
+    const p = clamp((window.scrollY - heroTop) / run, 0, 1);
+    if (p === lastP) return;   // ganz oben und weit unten ändert sich nichts: keine Stilarbeit
+    lastP = p;
     hero.style.setProperty('--hp-move', ease(0, 0.5, p).toFixed(4));
-    tw = ease(0.0, 0.75, p); tb = ease(0.3, 0.85, p);   // Ziele; die Werte laufen ihnen gedämpft nach (glide)
+    tw = Math.max(tw, ease(0.0, 0.75, p)); tb = Math.max(tb, ease(0.3, 0.85, p));   // einmal eingeblendet, bleiben Schriftzug und Button auch beim Hochscrollen stehen
+      // Ziele; die Werte laufen ihnen gedämpft nach (glide)
     if (!gliding) { gliding = true; requestAnimationFrame(glide); }
     const t = clamp((p - 0.3) / 0.62, 0, 1);
     claim.style.setProperty('--t', t.toFixed(4));   // erst wenn das Logo Platz gemacht hat
@@ -187,10 +192,14 @@ function initTextFx() {
           for (const part of child.data.split(/([ \t\r\n]+)/)) {     // geschütztes Leerzeichen bleibt im Wort
             if (!part) continue;
             if (!part.trim()) { vis.append(' '); continue; }
-            if (mode === 'w') { const w = span('fx-w fx-c', part); units.push(w); vis.append(w); continue; }
-            const w = span('fx-w');
-            for (const ch of part) { const c = span('fx-c', ch); units.push(c); w.append(c); }
-            vis.append(w);
+            // Nach Bindestrichen darf die Zeile umbrechen („Website-|Upgrade“): Jedes Wort ist ein ungeteilter Block,
+            // lange Komposita ragten auf dem Handy sonst über den Rand, und die ganze Seite wurde breiter als der Bildschirm.
+            for (const piece of part.split(/(?<=-)(?=.)/)) {
+              if (mode === 'w') { const w = span('fx-w fx-c', piece); units.push(w); vis.append(w); continue; }
+              const w = span('fx-w');
+              for (const ch of piece) { const c = span('fx-c', ch); units.push(c); w.append(c); }
+              vis.append(w);
+            }
           }
           child.replaceWith(span('sr-only', child.data), vis);
         }
@@ -261,24 +270,33 @@ function initNav() {
   const themed = $$('main [data-theme], footer[data-theme]').filter((el) => el.matches('section, footer'));
   const links = $$('[data-scrollspy] a');
   const targets = links.map((a) => $(a.getAttribute('href'))).filter(Boolean);
-  let ticking = false;
-  const update = () => {
+  let ticking = false, probe = 24, shown = undefined;
+  // Lage der Abschnitte im Dokument, einmal gemessen (geom.js): Beim Scrollen gibt es keine Layout-Abfrage mehr
+  const box = (el) => ({ el, top: 0, bottom: 0 });
+  const themedBoxes = themed.map(box), targetBoxes = targets.map(box);
+  onLayout(() => {
+    probe = nav.offsetHeight / 2;
+    for (const b of themedBoxes.concat(targetBoxes)) { b.top = docTop(b.el); b.bottom = b.top + b.el.offsetHeight; }
+    onScroll();
+  });
+  function update() {
     ticking = false;
-    const probe = nav.offsetHeight / 2;
+    const y = window.scrollY;
     let theme = 'dark';
-    for (const s of themed) { const r = s.getBoundingClientRect(); if (r.top <= probe && r.bottom > probe) { theme = s.dataset.theme; break; } }
+    for (const b of themedBoxes) { if (b.top - y <= probe && b.bottom - y > probe) { theme = b.el.dataset.theme; break; } }
     if (nav.dataset.theme !== theme) nav.dataset.theme = theme;
     const line = window.innerHeight * 0.4;
     let current = null;
-    for (const t of targets) { const r = t.getBoundingClientRect(); if (r.top <= line && r.bottom > line) current = t; }
+    for (const b of targetBoxes) { if (b.top - y <= line && b.bottom - y > line) current = b.el; }
+    if (current === shown) return;   // aria-current nur bei Wechsel anfassen: Attribute ändern heißt Stile neu berechnen
+    shown = current;
     links.forEach((a) => {
       const on = current && a.getAttribute('href') === `#${current.id}`;
       if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     });
-  };
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
   addEventListener('scroll', onScroll, { passive: true });
-  addEventListener('resize', onScroll);
   update();
 
   const menu = $('[data-menu]');
@@ -338,8 +356,9 @@ function initScene() {
     beats.forEach((b, i) => { b.setAttribute('role', 'tabpanel'); if (tabs[i]) b.setAttribute('aria-labelledby', tabs[i].id); });
   }
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  let activeIndex = -1, grid = -1, ticking = false;
-  const progress = () => { const r = scene.getBoundingClientRect(); return clamp(-r.top / Math.max(r.height - window.innerHeight, 1), 0, 1); };
+  let activeIndex = -1, grid = -1, ticking = false, sceneTop = 0, sceneH = 1, ready = false;
+  onLayout(() => { sceneTop = docTop(scene); sceneH = scene.offsetHeight; if (ready) onScroll(); });   // einmal gemessen (geom.js)
+  const progress = () => clamp((window.scrollY - sceneTop) / Math.max(sceneH - window.innerHeight, 1), 0, 1);
   const update = () => {
     ticking = false;
     const p = progress();
@@ -353,12 +372,13 @@ function initScene() {
     const g = reduced ? (index === 1 ? 1 : 0) : Math.round((smooth(0.24, 0.32, p) - smooth(0.34, 0.46, p)) * 100) / 100;
     if (g !== grid && stage) { grid = g; stage.style.setProperty('--grid', g); }
   };
-  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
   addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
   update();
+  ready = true;
   const goTo = (i) => {
-    const top = scene.getBoundingClientRect().top + window.scrollY;
+    const top = docTop(scene);
     const total = scene.offsetHeight - window.innerHeight;
     window.scrollTo({ top: top + anchors[i] * total, behavior: reduced ? 'auto' : 'smooth' });
   };

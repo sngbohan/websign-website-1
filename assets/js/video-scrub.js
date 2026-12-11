@@ -23,6 +23,8 @@
 //  - Außerhalb der Nähe des Abschnitts läuft nichts (kein Scroll-Listener, keine Animation).
 // Ohne JavaScript, bei reduzierter Bewegung oder wenn das Video nicht lädt: Standbild mit Titel, ein Bildschirm hoch.
 
+import { onLayout } from './geom.js';
+
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (x) => x * x * (3 - 2 * x);
 const INTRO = 0.05;    // erster Teil des Wegs: Titel verschwindet, Video steht auf dem ersten Bild
@@ -51,8 +53,10 @@ function setup(section, track) {
 
   let duration = 0, nFrames = 1, ready = false, failed = false;
   let max = run;                       // Länge des Scrollwegs in px (Abschnittshöhe minus Bühnenhöhe)
+  let top0 = 0, boxH = 0;              // Lage und Höhe des Abschnitts im Dokument, einmal gemessen (geom.js)
   let target = 0, current = 0, raf = 0, last = 0;
-  let wantFrame = 0, issued = -1, seeking = false, guard = 0;
+  let wantFrame = 0, issued = -1, seeking = false, guard = 0, fixes = 0;
+  let source = '', retried = false;
   let listening = false, started = false, finished = false;
   const prev = {};                     // zuletzt geschriebene Werte: nur Änderungen gehen ins DOM
 
@@ -71,13 +75,22 @@ function setup(section, track) {
   // Das Video wird einmal komplett geladen und als Blob eingesetzt: So lässt es sich auf jedem Server spulen (auch ohne
   // Range-Anfragen, etwa tools/serve.py), und rückwärts spulen muss nichts nachladen. Klappt das nicht, direkt per src.
   const useSrc = (src) => {
+    source = src;
     video.src = src;
     video.load();
     // iOS lädt oft keine Videodaten, solange nichts abgespielt wurde: einmal stumm anspielen und sofort anhalten.
+    // Wann das Anspielen „gelingt“, ist nicht vorhersehbar (Hintergrund-Tab, gedrosselter Browser, langsames Gerät): Läuft das
+    // Video, hält hold() es an, egal wie spät. Ohne das lief es manchmal von selbst bis zum Ende, und die Tür war weg.
     const p = video.play();
-    const back = () => { issued = -1; pump(); };   // das Anspielen hat die Zeit verschoben: wieder aufs gewünschte Bild
-    if (p && p.then) p.then(() => { video.pause(); back(); }).catch(() => {}); else { video.pause(); back(); }
+    if (p && p.then) p.then(hold).catch(() => {}); else hold();
   };
+  // Das Video darf nie von selbst laufen: Jedes Abspielen sofort anhalten und aufs Bild zurück, das zur Scroll-Lage gehört.
+  const hold = () => { if (!video.paused) video.pause(); issued = -1; pump(); };
+  ['playing', 'ended'].forEach((t) => video.addEventListener(t, hold));
+  video.addEventListener('timeupdate', () => { if (!video.paused && !seeking) hold(); });   // Sicherheitsnetz: läuft es doch
+  // Tab war im Hintergrund, Seite kam aus dem Zwischenspeicher zurück (Zurück-Taste): Der Browser gibt Videobilder gern frei.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) hold(); });
+  addEventListener('pageshow', (e) => { if (e.persisted) hold(); });
   fetch(video.dataset.src, { priority: 'low' })    // niedrige Priorität: konkurriert nicht mit dem, was die Seite sofort braucht
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((b) => useSrc(URL.createObjectURL(b)))
@@ -93,8 +106,16 @@ function setup(section, track) {
   video.addEventListener('loadeddata', onReady);
   video.addEventListener('loadedmetadata', onReady);
   if (video.readyState >= 2) onReady();
-  video.addEventListener('error', () => {           // Video fehlt oder Format nicht unterstützt: zurück zum Standbild
+  video.addEventListener('error', () => {
     if (failed) return;
+    // Erst einmal neu ansetzen: Ein verlorener Decoder (Ruhezustand, Speicherdruck) ist kein defektes Video.
+    if (!retried && source && ready) {
+      retried = true; ready = false; seeking = false; issued = -1; clearTimeout(guard);
+      section.classList.remove('is-ready');
+      useSrc(source);
+      return;
+    }
+    // Video fehlt oder Format nicht unterstützt: zurück zum Standbild
     failed = true; detach();
     clearTimeout(guard); cancelAnimationFrame(raf); raf = 0;
     const r = section.getBoundingClientRect(), before = section.offsetHeight;
@@ -114,7 +135,14 @@ function setup(section, track) {
   const timeFor = (f) => Math.min(Math.max(0, duration - 0.001), (f + 0.5) / fps);   // Bildmitte: sicher das richtige Bild
   const frameFor = (p) => Math.round(clamp((p - INTRO) / (1 - INTRO - OUTRO), 0, 1) * (nFrames - 1));
   function pump() {
-    if (!ready || failed || seeking || wantFrame === issued) return;
+    if (!ready || failed || seeking) return;
+    if (!video.paused) video.pause();
+    if (wantFrame === issued) {
+      // Schon dort angekommen? Dann stimmt das Bild, außer das Video hat sich inzwischen bewegt (zwei Korrekturen höchstens,
+      // damit ein Browser, der Zeiten anders rundet, nie in eine Endlosschleife aus Sprüngen gerät).
+      if (fixes >= 2 || Math.abs(video.currentTime - timeFor(issued)) < 0.75 / fps) return;
+      fixes++;
+    } else fixes = 0;
     issued = wantFrame; seeking = true;
     clearTimeout(guard);
     guard = setTimeout(() => { seeking = false; issued = -1; pump(); }, SEEK_GUARD);   // Sprung ging verloren: neu ansetzen
@@ -145,19 +173,25 @@ function setup(section, track) {
   }
 
   // ---------- Position lesen und glätten ----------
-  const measure = () => { max = Math.max(1, section.offsetHeight - pin.offsetHeight); };
-  const progress = () => clamp(-section.getBoundingClientRect().top / max, 0, 1);
+  // Gemessen wird nur bei Größen- und Layoutänderungen. In jedem Bild nach der Lage zu fragen (getBoundingClientRect) erzwingt
+  // Layout, sobald irgendwo im selben Bild ein Stil geändert wurde.
+  const measure = () => {
+    boxH = section.offsetHeight;
+    max = Math.max(1, boxH - pin.offsetHeight);
+    top0 = section.getBoundingClientRect().top + window.scrollY;
+  };
+  const progress = () => clamp((window.scrollY - top0) / max, 0, 1);
   function frame(ts) {
     raf = 0;
     const dt = last ? Math.min(0.1, (ts - last) / 1000) : 1 / 60;
     last = ts;
-    const r = section.getBoundingClientRect();
-    target = clamp(-r.top / max, 0, 1);
+    const top = top0 - window.scrollY;   // Abstand der Oberkante zum Fenster
+    target = clamp(-top / max, 0, 1);
     current += (target - current) * (1 - Math.exp(-dt / TAU));   // gleich schnell bei 60, 120 oder 240 Hz
     if (Math.abs(target - current) < 0.0002) current = target;
     render();
     // Messung nur, wenn die Sektion wirklich im Bild ist (nicht beim bloßen Nachstellen von weit weg)
-    if (r.bottom > 0 && r.top < innerHeight) {
+    if (top + boxH > 0 && top < innerHeight) {
       if (!started && target > 0.002) { started = true; track('video-scrub', { state: 'start' }); }
       if (!finished && current >= 0.999) { finished = true; track('video-scrub', { state: 'ende' }); }
     }
@@ -177,7 +211,7 @@ function setup(section, track) {
     if ('ResizeObserver' in window) {
       ro = new ResizeObserver(() => { measure(); kick(); });
       ro.observe(section); ro.observe(pin);
-    } else addEventListener('resize', kick);
+    }
   }
   function detach() {
     if (!listening) return;
@@ -195,5 +229,7 @@ function setup(section, track) {
     }, { rootMargin: '50% 0px' }).observe(section);
   } else attach();
 
+  // Ändert sich weiter oben auf der Seite etwas (Schrift, Bild, Fenstergröße), verschiebt sich die Lage dieses Abschnitts
+  onLayout(() => { measure(); if (listening) kick(); });
   snap();
 }
