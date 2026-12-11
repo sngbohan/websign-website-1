@@ -52,12 +52,12 @@
     -->
     <section class="section legal" data-theme="light">
       <div class="band">
+        <p class="legal__back"><a class="link link--back" href="index.html">‹&nbsp;Zurück zur Startseite</a></p>
         <h1 class="t-section">Impressum.</h1>
-        <p class="notice" data-requires-not="legal.complete"><strong>Diese Angaben werden gerade ergänzt.</strong></p>
         <noscript><p class="notice">Diese Seite setzt die Angaben mit JavaScript ein. Bitte aktiviere JavaScript, um sie zu lesen.</p></noscript>
-        <div data-requires="legal.complete">
+        <div data-requires="legal.name|contact.email">
           <h2 class="t-card">Angaben gemäß § 5 DDG</h2>
-          <p><span data-config="legal.name"><mark class="ph">[NAME ODER FIRMA]</mark></span><br><span data-config="legal.street"><mark class="ph">[STRASSE UND HAUSNUMMER]</mark></span><br><span data-config="legal.city"><mark class="ph">[PLZ UND ORT]</mark></span></p>
+          <p><span data-requires="legal.name"><span data-config="legal.name"><mark class="ph">[NAME ODER FIRMA]</mark></span></span><span data-requires="legal.street"><br><span data-config="legal.street"><mark class="ph">[STRASSE UND HAUSNUMMER]</mark></span></span><span data-requires="legal.city"><br><span data-config="legal.city"><mark class="ph">[PLZ UND ORT]</mark></span></span></p>
           <h2 class="t-card">Kontakt</h2>
           <p>E-Mail: <a data-email-link><span data-config="contact.email"><mark class="ph">[E-MAIL]</mark></span></a><span data-requires="contact.phone"><br>Telefon: <a data-tel-link><span data-config="contact.phone"><mark class="ph">[TELEFON]</mark></span></a></span></p>
           <div data-requires="legal.vatId">
