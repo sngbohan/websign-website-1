@@ -54,7 +54,6 @@
       <div class="band">
         <p class="legal__back"><a class="link link--back" href="index.html">‹&nbsp;Zurück zur Startseite</a></p>
         <h1 class="t-section">Datenschutz.</h1>
-        <p class="notice" data-requires-not="legal.complete"><strong>Diese Angaben werden gerade ergänzt.</strong> Die Angaben zum Verantwortlichen folgen.</p>
 
         <h2 class="t-card">Das Wichtigste in Kürze</h2>
         <ul>
@@ -63,10 +62,10 @@
           <li>Persönliche Angaben verarbeiten wir nur, wenn du uns eine Projektanfrage schickst.</li>
         </ul>
 
-        <div data-requires="legal.complete">
+        <div data-requires="legal.name|contact.email">
           <h2 class="t-card">Verantwortlicher</h2>
           <p>Verantwortlich für die Datenverarbeitung auf dieser Website im Sinne der Datenschutz-Grundverordnung (DSGVO):</p>
-          <p><span data-config="legal.name"><mark class="ph">[NAME ODER FIRMA]</mark></span><br><span data-config="legal.street"><mark class="ph">[STRASSE UND HAUSNUMMER]</mark></span><br><span data-config="legal.city"><mark class="ph">[PLZ UND ORT]</mark></span><br>E-Mail: <a data-email-link><span data-config="contact.email"><mark class="ph">[E-MAIL]</mark></span></a><span data-requires="contact.phone"><br>Telefon: <a data-tel-link><span data-config="contact.phone"><mark class="ph">[TELEFON]</mark></span></a></span></p>
+          <p><span data-requires="legal.name"><span data-config="legal.name"><mark class="ph">[NAME ODER FIRMA]</mark></span><br></span><span data-requires="legal.street"><span data-config="legal.street"><mark class="ph">[STRASSE UND HAUSNUMMER]</mark></span><br></span><span data-requires="legal.city"><span data-config="legal.city"><mark class="ph">[PLZ UND ORT]</mark></span><br></span>E-Mail: <a data-email-link><span data-config="contact.email"><mark class="ph">[E-MAIL]</mark></span></a><span data-requires="contact.phone"><br>Telefon: <a data-tel-link><span data-config="contact.phone"><mark class="ph">[TELEFON]</mark></span></a></span></p>
         </div>
         <noscript><p class="notice">Die Angaben zum Verantwortlichen werden mit JavaScript eingesetzt. Du findest sie auch im <a href="impressum.html">Impressum</a>.</p></noscript>
 
