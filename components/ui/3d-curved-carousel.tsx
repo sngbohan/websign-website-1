@@ -67,8 +67,9 @@ export function springStep(pos: number, vel: number, target: number, dt: number,
 
 /** Kartengröße in px für eine Bühne w × h: Hochformat, auf breiten Bühnen ein kleinerer Anteil. */
 export function cardSize(w: number, h: number): [number, number] {
-  const cw = Math.min(w < 640 ? w * 0.56 : w * 0.22, h * 0.34)
-  return [Math.round(cw), Math.round(cw * 1.25)]
+  // Querformat 16:9, damit die Website-Entwürfe ohne Beschnitt in die Karte passen
+  const cw = Math.min(w < 640 ? w * 0.74 : w * 0.34, h * 0.5)
+  return [Math.round(cw), Math.round((cw * 9) / 16)]
 }
 
 /** Zähler im Format „01“. */
@@ -100,7 +101,7 @@ const FRAG =
   "void main(){" +
   "float a=uSize.x/uSize.y;vec2 uv=vUv-.5;" +
   "if(uAspect>a)uv.x*=a/uAspect;else uv.y*=uAspect/a;" +
-  "uv=uv/1.12+.5;uv.x+=uShift;" +
+  "uv=uv+.5;" +
   "float ca=(.0012+.0045*vX*vX)*(1.+abs(uVel)*1.2);" +
   "vec3 c=vec3(texture2D(uTex,uv+vec2(ca,0.)).r,texture2D(uTex,uv).g,texture2D(uTex,uv-vec2(ca,0.)).b);" +
   "c=mix(vec3(.11,.11,.12),c,uReady);" +
@@ -143,7 +144,7 @@ const CSS =
   ".clc-btn:active{transform:scale(.94)}" +
   ".clc-btn:focus-visible{outline:2px solid var(--clc-ink);outline-offset:3px}" +
   ".clc-btn svg{width:18px;height:18px}" +
-  ".clc-fallback{position:absolute;left:50%;top:50%;width:min(62vw,360px);aspect-ratio:4/5;transform:translate(-50%,-50%);object-fit:cover;border-radius:14px;max-width:none}" +
+  ".clc-fallback{position:absolute;left:50%;top:50%;width:min(62vw,360px);aspect-ratio:16/9;transform:translate(-50%,-50%);object-fit:contain;border-radius:14px;max-width:none}" +
   ".clc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
   "@media (max-width:640px){.clc-copy{max-width:calc(100% - 40px);bottom:96px}.clc-ctl{flex-direction:row;align-items:center;left:20px;justify-content:space-between}.clc-bar{width:96px}}" +
   "@media (prefers-reduced-motion:reduce){.clc-ch,.clc-cap,.clc-bar>span,.clc-btn{transition:opacity .2s ease}.clc-ch{transform:none}.clc-cap{transform:none}}"
