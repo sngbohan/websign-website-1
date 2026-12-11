@@ -24,7 +24,8 @@ const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 // jsGzip: 60 → 75 KB am 21.11.2026 für Live-Bauplan und Bon, → 150 KB am selben Tag für die React-Insel (GlowCard, ~70 KB gzip).
 // Bewusste Entscheidung, kein Freibrief:
 // Konfigurator und Bauplan laden erst, wenn der Abschnitt näher kommt (main.js, near), und jede Datei bleibt so knapp wie möglich.
-const BUDGET = { jsGzip: 150 * 1024, firstView: 350 * 1024, site: 6 * 1024 * 1024, og: 300 * 1024 };
+// JS und Gesamtseite am 11.12.2026 angehoben (150 KB → 180 KB, 6 MB → 6,5 MB): Platz für Signy und die vorhandenen Module
+const BUDGET = { jsGzip: 180 * 1024, firstView: 350 * 1024, site: 6.5 * 1024 * 1024, og: 300 * 1024 };
 const SKIP_DIRS = new Set(['.git', 'node_modules', '.claude']);
 const NOT_DEPLOYED = /^(tools|docs|src|components|lib)\/|\.md$|^tokens\.json$|^\.git|^(package(-lock)?|tsconfig|components)\.json$|^tailwind\.config\.js$/;      // zählt nicht zum Seitengewicht
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'path', 'use', 'rect', 'circle']);
