@@ -1,11 +1,9 @@
 # Websign
-# Hinweis: Suchmaschinen lesen robots.txt nur im Wurzelverzeichnis einer Domain. Solange die Seite unter
-# sngbohan.github.io/websign-website-1/ liegt, wirkt diese Datei nicht. Sie greift, sobald eine eigene Domain
-# eingerichtet ist (Phase 8). Die interne Testseite trägt deshalb zusätzlich <meta name="robots" content="noindex">.
+# Die Seite läuft unter eigener Domain (websignagency.com), robots.txt liegt damit im Wurzelverzeichnis und wirkt.
+# Hinweis: Disallow ist eine Bitte an Suchmaschinen, kein Zugriffsschutz.
 
 User-agent: *
 Allow: /
 Disallow: /tools/
-Disallow: /websign-website-1/tools/
 
-Sitemap: https://sngbohan.github.io/websign-website-1/sitemap.xml
+Sitemap: https://websignagency.com/sitemap.xml

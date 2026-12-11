@@ -9,11 +9,11 @@ export const config = {
     // Öffentliche Adresse mit Schrägstrich am Ende. Sie steht zusätzlich fest in index.html (canonical, og:url,
     // og:image, JSON-LD), sitemap.xml und robots.txt. Bei einem Domainwechsel alle Stellen anpassen;
     // tools/check.mjs meldet Abweichungen.
-    url: 'https://sngbohan.github.io/websign-website-1/',
+    url: 'https://websignagency.com/',
   },
 
   contact: {
-    email: null,            // z. B. 'hallo@deine-domain.de' (Pflicht fürs Impressum)
+    email: 'sngbohan@outlook.com',   // Pflicht fürs Impressum; Anfragen aus dem Konfigurator gehen per E-Mail-Programm hierhin
     phone: null,            // z. B. '+49 30 1234567'
     bookingUrl: null,       // Termin-Link, z. B. eigene Kalender-Seite
     responseTime: null,     // nur die Dauer, sie steht hinter „innerhalb von“: z. B. 'zwei Werktagen' oder '24 Stunden'
@@ -22,8 +22,8 @@ export const config = {
 
   legal: {
     owner: null,            // Zusatz hinter „Websign“ im Copyright, z. B. '· Max Mustermann' oder 'GmbH'
-    name: null,             // vollständiger Name bzw. Firma mit Rechtsform (Pflicht)
-    street: null,           // Straße und Hausnummer (Pflicht)
+    name: 'Websign',        // vollständiger Name bzw. Firma mit Rechtsform (Pflicht)
+    street: null,           // Straße und Hausnummer (Pflicht), bewusst noch leer (Stand 11.12.2026)
     city: null,             // PLZ und Ort (Pflicht)
     vatId: null,            // USt-IdNr., falls vorhanden
     responsible: null,      // inhaltlich verantwortlich nach § 18 Abs. 2 MStV: Name und Anschrift
