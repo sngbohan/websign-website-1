@@ -4,7 +4,7 @@
 //   1 Pflichtangaben in assets/js/config.js (Impressum)
 //   2 Platzhalter: class="ph" nur innerhalb von data-requires-Blöcken, kein [PLATZHALTER]-Text
 //   3 Bilder: alt, width und height an jedem <img>
-//   4 Keine externen Adressen in src/href/CSS/JS (außer mailto:, tel:, eigener Adresse und Formular-Endpunkt)
+//   4 Keine externen Adressen in src/href/CSS/JS (außer mailto:, tel:, eigener Adresse, Formular- und Signy-Endpunkt)
 //   5 Kein Browser-Speicher, keine Apple-Schriften, keine Reste der alten Typo-Skala
 //   6 Adressen in canonical, og:*, JSON-LD, sitemap.xml und robots.txt passen zu config.site.url
 //   7 Budgets (Briefing A6) und die Zahlen im Beweis-Block samt Fußnoten
@@ -85,7 +85,7 @@ function attrs(str) {
   return out;
 }
 const isExternal = (v) => /^(https?:)?\/\//i.test(v.trim());
-const allowedUrl = (v) => v.startsWith(siteUrl) || (config.form.endpoint && v === config.form.endpoint);
+const allowedUrl = (v) => v.startsWith(siteUrl) || (config.form.endpoint && v === config.form.endpoint) || (config.signy?.endpoint && v === config.signy.endpoint);
 
 function checkHtml(file) {
   const src = read(file);
@@ -165,7 +165,7 @@ for (const f of css) {
   if (/SF Pro|-apple-system|BlinkMacSystemFont/.test(s)) fail(`${f} nennt eine Apple-Systemschrift`);
 }
 // react.dev/errors: nur Text in Reacts Fehlermeldungen (gebündelt in glow-cards.js), es wird nichts abgerufen
-const allowedLiteral = (u) => u.startsWith('http://www.w3.org/') || u.startsWith('https://react.dev/errors/') || u === siteUrl || u === config.form.endpoint || u === config.contact.bookingUrl;
+const allowedLiteral = (u) => u.startsWith('http://www.w3.org/') || u.startsWith('https://react.dev/errors/') || u === siteUrl || u === config.form.endpoint || u === config.contact.bookingUrl || (config.signy?.endpoint && u === config.signy.endpoint);
 for (const f of js) {
   const s = read(f);
   const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');    // ohne Kommentare

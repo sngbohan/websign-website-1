@@ -41,6 +41,14 @@ export const config = {
     endpoint: null,
   },
 
+  // Signy, der KI-Assistent unten rechts (src/signy.tsx).
+  // endpoint = eigene Adresse (z. B. Cloudflare Worker), die { messages: [{ role, content }] } per POST annimmt
+  // und { reply: "…" } zurückgibt; dort liegt der API-Schlüssel, nie im Browser. Datenschutzerklärung dann ergänzen.
+  // Bleibt endpoint null, antwortet Signy nur aus den Inhalten dieser Seite und nichts verlässt den Browser.
+  signy: {
+    endpoint: null,
+  },
+
   // Preislogik des Konfigurators. Richtpreis = Projektart + Ausgangslage + Umfang + Extras.
   // Beträge in Euro ohne Tausenderpunkt. 0 bedeutet „inklusive“, null bedeutet „auf Anfrage“.
   // Steht bei keiner Projektart ein Preis, zeigt der Konfigurator keine Preise und verspricht den Richtpreis per E-Mail.

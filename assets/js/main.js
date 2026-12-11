@@ -403,11 +403,16 @@ idle(() => {
   if ($('[data-stage]')) import('./scene.js').then((m) => m.initScenes()).catch((err) => { document.documentElement.classList.add('no-webgl'); console.error('[Websign 3D]', err); });
   if ($('[data-folders]')) import('./glass-folder.js').then((m) => m.initFolders(config, track)).catch((err) => console.error('[Websign Projekte]', err));
   if ($('[data-lens-carousel]')) near('[data-lens-carousel]', () => import('./curved-carousel.js').then((m) => m.mountLensCarousels()).catch((err) => console.error('[Websign Karussell]', err)));
-  if ($('[data-scrub-video]')) near('[data-scrub-video]', () => import('./video-scrub.js').then((m) => m.initVideoScrub(track)).catch((err) => console.error('[Websign Video-Szene]', err)));
+  // Früh anstoßen (400 %): Das Video (4 MB) soll geladen sein, bevor man dort ankommt. Lädt das Skript nicht, bleibt ein Standbild.
+  if ($('[data-scrub-video]')) near('[data-scrub-video]', () => import('./video-scrub.js').then((m) => m.initVideoScrub(track)).catch((err) => {
+    document.querySelectorAll('[data-scrub-video]').forEach((s) => s.classList.add('vscrub--static'));
+    console.error('[Websign Video-Szene]', err);
+  }), '400%');
   if ($('[data-halftone-hero]')) import('./halftone-footer.js').then((m) => m.mountHalftoneHero()).catch((err) => console.error('[Websign Hero-Schriftzug]', err));
   if ($('[data-halftone-footer]')) near('[data-halftone-footer]', () => import('./halftone-footer.js').then((m) => m.mountHalftoneFooter()).catch((err) => console.error('[Websign Footer]', err)));
   if ($('[data-config-form]')) near('[data-config-form]', () => import('./configurator.js').then((m) => m.initConfigurator(config, track)).catch((err) => console.error('[Websign Konfigurator]', err)));
   if ($('[data-kf], [data-kf-preset]')) import('./motion.js').then((m) => m.initMotion()).catch((err) => console.error('[Websign Motion]', err));
   if ($('[data-count-to]')) import('./count.js').then((m) => m.initCount()).catch((err) => console.error('[Websign Zähler]', err));
+  if ($('[data-signy]')) import('./signy.js').then((m) => m.mountSigny(config, track)).catch((err) => console.error('[Websign Signy]', err));
   if ($('video[data-video]')) import('./media.js').then((m) => m.initMedia()).catch((err) => console.error('[Websign Video]', err));
 });

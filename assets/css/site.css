@@ -826,6 +826,8 @@ p + p { margin-top: 0.8em; }
 /* ---------- Rechtsseiten ---------- */
 .legal { padding-top: calc(var(--nav-height) + 80px); }
 .legal h2 { margin-top: 1.6em; }
+.legal .legal__back { margin: 0 0 1.4em; max-width: none; }
+.legal__back a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--body-size); }
 .legal p, .legal ul { margin-top: 0.8em; max-width: 720px; }
 .legal ul { list-style: disc; padding-left: 1.2em; }
 .legal li + li { margin-top: 0.3em; }
@@ -838,8 +840,6 @@ p + p { margin-top: 0.8em; }
    Stellschrauben als Custom Properties: --tilt (Neigung in Grad, ohne Einheit; lässt sich über motion.js an den
    Scroll koppeln), --cell (Maschenweite), --horizon (Höhe der Fluchtlinie), --depth-o (Deckkraft). */
 .depth-grid {
-.legal .legal__back { margin: 0 0 1.4em; max-width: none; }
-.legal__back a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--body-size); }
   --tilt: 64; --cell: 72px; --horizon: 42%; --depth-o: 0.4;
   position: absolute; inset: 0; overflow: hidden; pointer-events: none;
   perspective: 720px; perspective-origin: 50% var(--horizon);
